@@ -2,6 +2,10 @@
 
 The download links in the README always point to the latest release.
 
+## Unreleased — hidden amino acids stay hidden
+
+- Hiding the amino acids in the Sequence view (**View → Translations**, or only **CDS Feature Translations** in its submenu) now holds in every open document, in the files opened next and after a restart, until they are turned back on. It used to apply to one document only, so every newly opened file showed them again. Only the display changes: features, the sequence and saved files are untouched. **Restore defaults** in Preferences shows them again.
+
 ## Unreleased — several Sanger reads, one verdict
 
 - In Tools → Align to Reference DNA Sequence…, two or more reads of a clone give one consensus over the expected plasmid: the reads vote with their summed quality, an insertion or deletion is voted as one event, N and mixed calls are no call, and every position where the reads disagree is listed with each read's call and quality. The same trace chosen twice is counted once.

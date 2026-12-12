@@ -5,6 +5,7 @@ import type { HistoryEntry } from "./history";
 import { store } from "./store";
 import type { EnzymeSetId } from "./enzymeSets";
 import { loadPreferences } from "./preferences";
+import { followDocument, forgetDocument } from "./translationVisibility";
 import { panelsFor, type ViewId } from "./views";
 
 /** The file a document was opened from, as the engine described it. */
@@ -70,6 +71,7 @@ export function createDocument(
     readOnly: false,
     panelsShown: panelsFor(sequenceData.circular),
   });
+  followDocument(editorName);
   return {
     editorName,
     name: sequenceData.name,
@@ -85,6 +87,7 @@ export function createDocument(
 }
 
 export function removeDocument(editorName: string) {
+  forgetDocument(editorName);
   // Reset the editor slice so a reopened document starts clean.
   updateEditor(store, editorName, { sequenceData: { sequence: "" }, sequenceDataHistory: {} });
 }
