@@ -37,6 +37,48 @@ export interface Binding {
   mismatches: number;
   /** More than 1: a repeat where the primer's 3′ end fits that many overlapping positions. */
   positions?: number;
+  /** The template bases the whole primer lies over, 5′→3′ along the primer ("-" past the end of
+   * a linear sequence): the same sense as the primer, so the two read base against base. */
+  template?: string;
+  /** One mark per primer base, from the engine: "|" pairs inside the annealing footprint, "x" a
+   * mismatch inside it, ":" a tail base that pairs by chance, "." a tail base that does not. */
+  marks?: string;
+}
+
+/** One column of the alignment the dialog draws under a binding. */
+export interface AlignColumn {
+  primer: string;
+  template: string;
+  /** "|", "x", ":" or "." — see `Binding.marks`. */
+  mark: string;
+}
+
+/** The primer lined up against the template base by base, 5′→3′ along the primer, exactly as
+ * the engine marked it (the binding rule lives there, not here). Empty when a binding came
+ * without an alignment, so the dialog simply leaves it out. */
+export function alignmentColumns(sequence: string, b: Binding): AlignColumn[] {
+  const primer = sequence.toUpperCase();
+  const template = b.template ?? "";
+  const marks = b.marks ?? "";
+  if (template.length !== primer.length || marks.length !== primer.length) return [];
+  return [...primer].map((base, i) => ({ primer: base, template: template[i], mark: marks[i] }));
+}
+
+/** The line under the alignment: every base that does not match, counted, so a 5′ end the user
+ * meant to match is never hidden behind the word "tail". */
+export function alignmentNote(b: Binding): string {
+  const off = [...(b.marks ?? "")].filter((m) => m === ".").length;
+  const parts: string[] = [];
+  if (b.mismatches) {
+    parts.push(`${b.mismatches} base${b.mismatches > 1 ? "s" : ""} inside the annealing footprint `
+      + `do${b.mismatches > 1 ? "" : "es"} not match`);
+  }
+  if (off) {
+    parts.push(`${off} of the ${b.tail} nt 5′ tail do${off > 1 ? "" : "es"} not match — a tail is `
+      + `meant not to (a restriction site, an overlap), so check it is the tail you intended`);
+  }
+  return parts.length === 0 ? "Every base of the primer matches the template."
+                            : `${parts.join("; ")}.`;
 }
 
 /** A library primer together with where it binds the open document. */

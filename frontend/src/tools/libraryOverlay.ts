@@ -3,7 +3,7 @@
 // them to a saved file (src/vettore/fileio.py strips them), and removeOverlay takes them off
 // again when the toggle is turned off.
 import type { OveAnnotation } from "../api";
-import { bindingText, OVERLAY_NOTE, type BoundPrimer } from "./primerLibraryText";
+import { alignmentNote, bindingText, OVERLAY_NOTE, type BoundPrimer } from "./primerLibraryText";
 
 const asList = (value: OveAnnotation[] | Record<string, OveAnnotation> | undefined): OveAnnotation[] =>
   Array.isArray(value) ? value : Object.values(value ?? {});
@@ -32,7 +32,8 @@ export function overlayAnnotations(bound: BoundPrimer[]): OveAnnotation[] {
         notes: {
           [OVERLAY_NOTE]: ["library"],
           note: [`Lab library primer${p.location ? ` · ${p.location}` : ""}: ${bindingText(b)}`
-            + (b.tail ? `; whole primer 5′-${p.sequence}-3′` : "")],
+            + (b.tail ? `; whole primer 5′-${p.sequence}-3′` : "")
+            + (b.mismatches || b.tail ? ` — ${alignmentNote(b)}` : "")],
         },
       });
     });

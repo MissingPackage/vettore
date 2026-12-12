@@ -115,8 +115,48 @@
 .vt-pl-bound-list {
   margin: 0;
   padding-left: 18px;
-  max-height: 120px;
+  max-height: 200px;
   overflow: auto;
+}
+
+/* The primer against the template, base by base, under a binding that does not match fully. */
+.vt-pl-binding {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px;
+}
+
+.vt-pl-align {
+  font-family: var(--vt-mono, monospace);
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-x: auto;
+}
+
+.vt-pl-align-row {
+  display: flex;
+  white-space: pre;
+}
+
+.vt-pl-align-label {
+  color: var(--vt-text-muted, #5c7080);
+  min-width: 56px;
+  padding-right: 4px;
+  text-align: right;
+  font-family: var(--vt-font, inherit);
+  font-size: 10px;
+}
+
+.vt-pl-base { width: 1ch; }
+.vt-pl-match { color: inherit; }
+.vt-pl-mismatch { color: var(--vt-warning); font-weight: var(--vt-weight-strong); }
+.vt-pl-tail { color: var(--vt-text-muted, #5c7080); }
+
+.vt-pl-align-note {
+  font-family: var(--vt-font, inherit);
+  font-size: 11px;
+  margin-top: 2px;
 }
 
 .vt-pl-bound-list li {

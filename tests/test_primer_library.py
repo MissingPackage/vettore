@@ -78,6 +78,75 @@ def test_a_run_of_mismatches_at_the_5_prime_end_is_the_tail():
     assert b.mismatches == 0 and b.tail == 3 and b.footprint == len(PRIMER) - 3
 
 
+def test_a_tail_that_matches_here_and_there_by_chance_is_still_a_tail():
+    # The cautious label (the user's choice): a base that does not match counts as a mismatch
+    # only with matching bases 5' of it. Here the primer's 5' base matches the template by
+    # chance and the two after it do not, so the tail begins at the chance match, and nothing is
+    # reported as annealing with mismatches.
+    templ = PRIMER[0] + "".join("A" if c != "A" else "C" for c in PRIMER[1:3]) + PRIMER[3:]
+    assert templ[0] == PRIMER[0] and templ[1] != PRIMER[1] and templ[2] != PRIMER[2]
+    assert templ[3:] == PRIMER[3:]
+    seq = linear("GGGGGGGG", templ, "AAAAAAAA")
+    [b] = pl.find_bindings(PRIMER, seq, circular=False)
+    assert b.mismatches == 0 and b.tail == 3 and b.footprint == len(PRIMER) - 3
+
+
+def test_a_mismatch_one_base_from_the_5_prime_end_is_still_a_mismatch():
+    # Nothing more lies 5' of it than the primer's own first base: the flank is what there is.
+    templ = PRIMER[0] + ("A" if PRIMER[1] != "A" else "C") + PRIMER[2:]
+    seq = linear("GGGGGGGG", templ, "AAAAAAAA")
+    [b] = pl.find_bindings(PRIMER, seq, circular=False)
+    assert b.mismatches == 1 and b.tail == 0 and b.footprint == len(PRIMER)
+
+
+def test_two_mismatches_one_matching_base_apart_are_read_as_tail():
+    # The documented cost of the cautious label: two real mismatches with a single matching base
+    # between them are reported as tail, which shortens the footprint. The alignment in the
+    # dialog still shows those bases against the template.
+    templ = list(PRIMER)
+    for i in (2, 4):
+        templ[i] = "A" if PRIMER[i] != "A" else "C"
+    templ = "".join(templ)
+    seq = linear("GGGGGGGG", templ, "AAAAAAAA")
+    [b] = pl.find_bindings(PRIMER, seq, circular=False)
+    assert b.mismatches == 0 and b.tail == 5 and b.footprint == len(PRIMER) - 5
+
+
+def test_the_binding_carries_the_template_bases_for_the_alignment():
+    # The dialog lines the primer up against the template base by base, tail included, so a 5'
+    # end the user meant to match is visible even when it is labelled tail.
+    seq = linear("AAAACCCCGGGGTTTT", PRIMER, "ACACACACAC")
+    [f] = pl.find_bindings(PRIMER, seq, circular=False)
+    assert f.template == PRIMER
+    [r] = pl.find_bindings(PRIMER, linear("AAAACCCC", rc(PRIMER), "ACACACAC"), circular=False)
+    assert r.strand == -1 and r.template == PRIMER     # read along the primer, 5' to 3'
+    templ = PRIMER[0] + ("A" if PRIMER[1] != "A" else "C") + PRIMER[2:]
+    [m] = pl.find_bindings(PRIMER, linear("GGGGGGGG", templ, "AAAAAAAA"), circular=False)
+    assert m.template == templ                         # the mismatching base is in there
+
+
+def test_the_marks_say_which_bases_pair_and_which_do_not():
+    # One mark per primer base: "|" pairs inside the footprint, "x" a mismatch inside it,
+    # ":" a tail base that pairs by chance and "." one that does not.
+    templ = PRIMER[0] + "".join("A" if c != "A" else "C" for c in PRIMER[1:3]) + PRIMER[3:]
+    seq = linear("GGGGGGGG", templ, "AAAAAAAA")
+    [b] = pl.find_bindings(PRIMER, seq, circular=False)
+    assert b.tail == 3
+    assert b.marks == ":.." + "|" * (len(PRIMER) - 3)      # the chance match, then the body
+    templ = PRIMER[0] + ("A" if PRIMER[1] != "A" else "C") + PRIMER[2:]
+    [m] = pl.find_bindings(PRIMER, linear("GGGGGGGG", templ, "AAAAAAAA"), circular=False)
+    assert m.marks == "|x" + "|" * (len(PRIMER) - 2) and m.mismatches == 1
+    assert len(m.marks) == len(m.template) == len(PRIMER)
+
+
+def test_the_template_runs_out_past_the_end_of_a_linear_sequence():
+    # A tail hanging off the start of a linear template: those bases pair with nothing.
+    tailed = "TTTTT" + PRIMER
+    [b] = pl.find_bindings(tailed, linear("", PRIMER, "ACACAC"), circular=False)
+    assert b.tail == 5 and b.template == "-----" + PRIMER
+    assert b.marks == "....." + "|" * len(PRIMER)
+
+
 def test_a_changed_anchor_base_means_no_binding():
     templ = PRIMER[:-1] + ("A" if PRIMER[-1] != "A" else "C")   # last (3') base changed
     seq = linear("GGGGGGGG", templ, "AAAAAAAA")

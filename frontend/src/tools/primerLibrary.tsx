@@ -11,6 +11,8 @@ import { Field } from "../cloning/inputs";
 import { useCopyText } from "../cloning/useCopyText";
 import { messageOf } from "../files/notices";
 import {
+  alignmentColumns,
+  alignmentNote,
   baseName,
   bindingText,
   cleanSequence,
@@ -19,6 +21,7 @@ import {
   newEntry,
   orderingText,
   toCsv,
+  type Binding,
   type BoundPrimer,
   type LibraryFile,
   type LibraryPrimer,
@@ -401,7 +404,7 @@ function PrimerLibraryDialog(props: ToolProps) {
                       </span>
                     )}
                     {p.bindings.map((b, i) => (
-                      <span key={i} className="vt-muted">{i > 0 ? "; " : ""}{bindingText(b)}</span>
+                      <BindingView key={i} sequence={p.sequence} b={b} />
                     ))}
                   </li>
                 ))}
@@ -429,6 +432,51 @@ function PrimerLibraryDialog(props: ToolProps) {
     </Dialog>
   );
 }
+
+/** One binding under "On <sequence>": the line, and — when something does not match — the
+ * primer against the template base by base, so the user judges the 5′ end themselves instead of
+ * trusting the word "tail". Mismatches inside the annealing footprint are amber. */
+function BindingView(props: { sequence: string; b: Binding }) {
+  const b = props.b;
+  const columns = alignmentColumns(props.sequence, b);
+  const show = columns.length > 0 && (b.mismatches > 0 || b.tail > 0);
+  const kind = (mark: string) => (mark === "|" ? "match" : mark === "x" ? "mismatch" : "tail");
+  const row = (pick: (c: { primer: string; template: string; mark: string }) => string) =>
+    columns.map((c, i) => (
+      <span key={i} className={`vt-pl-base vt-pl-${kind(c.mark)}`}>{pick(c)}</span>
+    ));
+  return (
+    <div className="vt-pl-binding" data-testid="pl-binding">
+      <span className={b.mismatches > 0 ? "vt-warn" : "vt-muted"} data-testid="pl-binding-text">
+        {bindingText(b)}
+      </span>
+      {show && (
+        <div className="vt-pl-align" data-testid="pl-align">
+          <div className="vt-pl-align-row">
+            <span className="vt-pl-align-label">primer&nbsp;5′</span>
+            {row((c) => c.primer)}
+            <span className="vt-pl-align-label">3′</span>
+          </div>
+          <div className="vt-pl-align-row" aria-hidden="true">
+            <span className="vt-pl-align-label" />
+            {row((c) => (c.mark === "|" ? "|" : c.mark === "x" ? "×" : "\u00a0"))}
+          </div>
+          <div className="vt-pl-align-row">
+            <span className="vt-pl-align-label">
+              {b.strand === 1 ? "top" : "bottom"}&nbsp;5′
+            </span>
+            {row((c) => c.template)}
+            <span className="vt-pl-align-label">3′</span>
+          </div>
+          <div className="vt-pl-align-note vt-muted" data-testid="pl-align-note">
+            {alignmentNote(b)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 function ImportPanel(props: {
   text: string; busy: boolean;

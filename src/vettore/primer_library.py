@@ -21,8 +21,20 @@ sequencing primers). A primer primes where its 3′ end anneals:
 - its last ``ANCHOR`` (15) bases match the template (no mismatch at the 3′ end);
 - from there toward the 5′ end, the annealing footprint grows over matching bases and up to
   ``MAX_MISMATCHES`` (2) mismatches, and always ends on a match;
+- a base that does not match counts as a mismatch only when matching bases flank it: the base
+  3′ of it is already in the footprint, and the ``MISMATCH_FLANK`` (2) bases 5′ of it must match
+  too (fewer only where the primer ends). Otherwise the footprint stops there;
 - whatever lies 5′ of the footprint is a tail (a restriction site, an overlap for assembly) and
-  is not scored; it adds to the product.
+  is not scored; it adds to the product. The tail is shown base by base against the template in
+  the dialog, so a 5′ end the user meant to match is still visible, and every mismatch inside
+  the footprint is flagged.
+
+The flank rule is why the label is cautious: with the anchor matching, a tail of unrelated bases
+matches the template here and there by chance, and a rule that only required one matching base
+5′ of a mismatch read 44 % of plain tailed primers as "annealing with mismatches". Requiring two
+brings that to 6 %. The cost is a real primer whose two mismatches sit one matching base apart:
+those two bases are reported as tail rather than as mismatches, which shortens the footprint and
+is visible in the alignment.
 
 IUPAC codes in a primer (a degenerate primer: N, R, Y...) match every base they stand for; an
 ambiguous base in the template matches only a primer base that covers it. Primers shorter than
@@ -58,6 +70,9 @@ log = logging.getLogger(__name__)
 ANCHOR = 15
 #: Mismatches allowed in the annealing footprint 5′ of the anchor.
 MAX_MISMATCHES = 2
+#: Matching bases that must lie 5′ of a non-matching base for it to count as a mismatch rather
+#: than as the start of the tail (fewer only where the primer's 5′ end comes first).
+MISMATCH_FLANK = 2
 #: Shorter primers are not searched: a 10-mer matches a plasmid by chance many times.
 MIN_LENGTH = ANCHOR
 #: Shorter oligos get no Tm: the nearest-neighbour model means nothing for a few bases.
@@ -785,7 +800,12 @@ class Binding:
     reads along the top strand, its 3′ end at ``end``; −1: along the bottom strand, its 3′ end
     at ``start``. ``footprint`` bases anneal, ``tail`` 5′ bases do not, and ``mismatches`` fall
     inside the footprint. ``positions`` > 1: the site is a repeat where the primer anneals,
-    overlapping itself, with its 3′ end at that many positions (it would prime a ladder)."""
+    overlapping itself, with its 3′ end at that many positions (it would prime a ladder).
+    ``template`` holds the template bases the whole primer lies over, read 5′→3′ along the
+    primer (so the tail's bases too, and ``-`` past the end of a linear sequence), and
+    ``marks`` one character per base for the dialog's alignment: ``|`` a base that pairs inside
+    the footprint, ``x`` a mismatch inside it, ``:`` a tail base that happens to pair and ``.``
+    one that does not. The engine marks them so the one binding rule stays in one place."""
 
     start: int
     end: int
@@ -794,6 +814,8 @@ class Binding:
     tail: int
     mismatches: int
     positions: int = 1
+    template: str = ""
+    marks: str = ""
 
     @property
     def three_prime(self) -> int:
@@ -807,7 +829,8 @@ class Binding:
     def as_dict(self) -> dict[str, Any]:
         return {"start": self.start, "end": self.end, "strand": self.strand,
                 "footprint": self.footprint, "tail": self.tail, "mismatches": self.mismatches,
-                "positions": self.positions}
+                "positions": self.positions, "template": self.template,
+                "marks": self.marks}
 
 
 def _rc(seq: str) -> str:
@@ -827,20 +850,38 @@ def _anneal(primer: str, window: list[str | None]) -> tuple[int, int] | None:
     """Score a primer 3′-flush against ``window`` (the template bases it would pair with, in
     primer orientation; None past the end of a linear sequence). Returns (footprint,
     mismatches), or None when the 3′ anchor does not pair. One pass from the anchor toward the
-    5′ end: the footprint reaches the farthest matching base with at most MAX_MISMATCHES
-    mismatches between it and the anchor."""
+    5′ end: the footprint grows over matching bases, and over a non-matching base only when
+    MISMATCH_FLANK matching bases lie 5′ of it (fewer only where the primer ends) and no more
+    than MAX_MISMATCHES have been counted. It always ends on a match; the rest is tail."""
     body_end = len(primer) - ANCHOR
     if not all(_pairs(p, t) for p, t in zip(primer[body_end:], window[body_end:], strict=True)):
         return None
+    match = [_pairs(p, t) for p, t in zip(primer[:body_end], window[:body_end], strict=True)]
     start, best_mismatches, mismatches = body_end, 0, 0
-    for i in range(body_end - 1, -1, -1):
-        if _pairs(primer[i], window[i]):
+    i = body_end - 1
+    while i >= 0:
+        if match[i]:
             start, best_mismatches = i, mismatches   # a footprint always begins on a match
-        else:
-            mismatches += 1
-            if mismatches > MAX_MISMATCHES:
-                break
+            i -= 1
+            continue
+        flank = range(max(i - MISMATCH_FLANK, 0), i)
+        if mismatches == MAX_MISMATCHES or not flank or not all(match[j] for j in flank):
+            break                                    # the tail begins here, not a mismatch
+        mismatches += 1
+        i -= 1
     return len(primer) - start, best_mismatches
+
+
+def _alignment(primer: str, window: list[str | None], footprint: int) -> tuple[str, str]:
+    """The template bases the primer lies over and one mark per base, for the dialog's
+    alignment (see ``Binding``). Past the end of a linear sequence the template reads ``-``."""
+    tail = len(primer) - footprint
+    shown, marks = [], []
+    for i, (p, t) in enumerate(zip(primer, window, strict=True)):
+        shown.append(t or "-")
+        pairs = _pairs(p, t)
+        marks.append((":" if pairs else ".") if i < tail else ("|" if pairs else "x"))
+    return "".join(shown), "".join(marks)
 
 
 def _anchor_pattern(probe: str) -> re.Pattern[str]:
@@ -873,8 +914,10 @@ def _candidates(primer: str, top: str, n: int, circular: bool) -> list[tuple[int
         if (scored := _anneal(primer, window)) is None:
             continue
         footprint, mism = scored
+        shown, marks = _alignment(primer, window, footprint)
         found.append((three - footprint + 1, Binding((three - footprint + 1) % n, three % n, 1,
-                                                     footprint, length - footprint, mism)))
+                                                     footprint, length - footprint, mism,
+                                                     template=shown, marks=marks)))
     # Reverse: the reverse complement of the anchor lies on the top strand, the primer's 3′ end
     # at its low end; the primer pairs with the bases above it, read right to left.
     complement = {"A": "T", "C": "G", "G": "C", "T": "A"}
@@ -888,8 +931,9 @@ def _candidates(primer: str, top: str, n: int, circular: bool) -> list[tuple[int
         if (scored := _anneal(primer, window)) is None:
             continue
         footprint, mism = scored
+        shown, marks = _alignment(primer, window, footprint)
         found.append((three, Binding(three % n, (three + footprint - 1) % n, -1, footprint,
-                                     length - footprint, mism)))
+                                     length - footprint, mism, template=shown, marks=marks)))
     return found
 
 

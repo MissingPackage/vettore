@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  alignmentColumns,
+  alignmentNote,
   bindingText,
   cleanSequence,
   filterPrimers,
@@ -86,6 +88,35 @@ describe("bindingText", () => {
     expect(text).toContain("← reverse");
     expect(text).toContain("2 mismatches");
     expect(text).toContain("4 nt 5′ tail");
+  });
+});
+
+describe("alignmentColumns and alignmentNote", () => {
+  const b = {
+    start: 0, end: 23, strand: 1, footprint: 21, tail: 3, mismatches: 1,
+    template: "GCCCTCGAATGACCTGATTAACGT",
+    marks: ":..|||||x|||||||||||||||",
+  };
+  it("lines the primer up against the template, one column per base", () => {
+    const cols = alignmentColumns("GCATTCGAATGACCTGATTAACGT", b);
+    expect(cols).toHaveLength(24);
+    expect(cols[0]).toEqual({ primer: "G", template: "G", mark: ":" });
+    expect(cols[1]).toEqual({ primer: "C", template: "C", mark: "." });
+    expect(cols[8].mark).toBe("x");
+  });
+  it("leaves the alignment out when the engine sent none, or it does not fit the primer", () => {
+    expect(alignmentColumns("ACGTACGTACGTACGTACGT", { ...b, template: undefined, marks: undefined }))
+      .toEqual([]);
+    expect(alignmentColumns("ACGT", b)).toEqual([]);
+  });
+  it("counts what does not match, inside the footprint and in the tail", () => {
+    const note = alignmentNote(b);
+    expect(note).toContain("1 base inside the annealing footprint does not match");
+    expect(note).toContain("2 of the 3 nt 5′ tail do not match");
+  });
+  it("says so plainly when every base matches", () => {
+    const note = alignmentNote({ ...b, tail: 0, mismatches: 0, marks: "|".repeat(24) });
+    expect(note).toBe("Every base of the primer matches the template.");
   });
 });
 
