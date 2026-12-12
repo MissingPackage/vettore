@@ -29,7 +29,7 @@ HISTORY = [
         "parents": [
             {
                 "name": "backbone",
-                "path": "/lab/plasmids/backbone.gb",
+                "file": "backbone.gb",
                 "data": {"name": "backbone", "sequence": "ACGT" * 200, "circular": True,
                          "features": [], "primers": []},
                 "history": [{"time": "20/10/2026, 08:00:00", "action": "Opened",
@@ -37,7 +37,6 @@ HISTORY = [
             },
             {
                 "name": "insert",
-                "path": None,
                 "data": {"name": "insert", "sequence": "TTGCA" * 40, "circular": False,
                          "features": [], "primers": []},
                 "history": [],
@@ -117,7 +116,7 @@ def test_a_block_from_another_version_is_ignored() -> None:
 def test_a_history_that_is_too_large_is_written_without_its_snapshots() -> None:
     """A snapshot per step would make the file something other than a plasmid file."""
     huge = [{"time": "t", "action": "Gibson assembly", "detail": "d",
-             "parents": [{"name": f"fragment {i}", "path": None,
+             "parents": [{"name": f"fragment {i}",
                           "data": {"name": f"fragment {i}",
                                    # Random bases: there is nothing for compression to save.
                                    "sequence": "".join(random.Random(i).choices("ACGT",

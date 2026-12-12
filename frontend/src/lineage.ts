@@ -19,8 +19,8 @@ export interface LineageNode {
   detail?: string;
   /** The input as it was when the step ran; missing when the snapshot was not kept. */
   data?: SequenceData;
-  /** The file the input was open from, when it had one. */
-  path?: string | null;
+  /** The name of the file this came from, when it had one (the name only, no folders). */
+  file?: string;
   /** The saved file left this snapshot out because the History did not fit. */
   dropped: boolean;
   /** How far from the document: 0 is the document itself. */
@@ -63,7 +63,7 @@ function parentNode(parent: HistoryParent, step: HistoryEntry, id: string,
     time: made?.time ?? step.time,
     detail: made?.detail,
     data: parent.data,
-    path: parent.path ?? null,
+    file: parent.file,
     dropped: !parent.data,
     depth,
     children: depth + 1 >= LINEAGE_DEPTH ? [] : childrenOf(own, id, depth + 1),
@@ -94,7 +94,7 @@ export function buildLineage(doc: Doc, data: SequenceData | undefined): LineageN
     time: made?.time ?? "",
     detail: made?.detail,
     data,
-    path: doc.path,
+    file: doc.path ? baseName(doc.path) : undefined,
     dropped: false,
     depth: 0,
     children: childrenOf(doc.history, "n", 1),
@@ -110,7 +110,7 @@ export function lineageDepth(node: LineageNode): number {
 /** The lineage as plain lines, for the clipboard (the indentation shows the tree). */
 export function lineageText(node: LineageNode): string {
   const pad = "  ".repeat(node.depth);
-  const where = node.path ? ` [${baseName(node.path)}]` : "";
+  const where = node.file ? ` [${node.file}]` : "";
   const used = node.usedBy ? `, used by ${node.usedBy}` : "";
   const head = `${pad}${node.name} — ${node.operation} (${node.size})${used}${where}`;
   return [head, ...node.children.map(lineageText)].join("\n");

@@ -648,10 +648,9 @@ file you open months later still knows where the construct came from.
 
 What that comment contains is worth knowing before you send the file to someone else: besides
 the steps and their parameters, it holds **a full copy of the sequence and features of every
-input** of every step, and **the path of the file each input was open from** on your computer
-(`C:\Users\you\plasmids\backbone.gb`), which is what lets Vettore offer to open that file
-again later. A construct's file therefore also carries its parents' sequences and something of
-your folder layout, and is larger than the sequence alone.
+input** of every step, and the **name** of the file each input came from (`backbone.gb`, never
+the folders it sat in). A construct's file therefore also carries its parents' sequences, and
+is larger than the sequence alone.
 
 **File → Preferences → History in saved files** turns all of that off if you would rather save
 plain files, for sharing or for a vendor's order; the History then lasts as long as the
@@ -667,8 +666,10 @@ to 20 steps). Every line says which step was run on it, so a chain of clonings r
 construct in front of you back to the backbone you started from.
 
 - **Open the snapshot** opens an input exactly as it was when the step ran, in a new tab.
-- **Open the file** opens the file that input was saved in, as it is on disk now; it is offered
-  only while that file is still there, and Vettore says so when it is not.
+- Each line names the file its input came from — the file name only. Vettore does not record
+  where that file was on your computer [decided 12 December 2026], so a construct you send to a
+  colleague does not take the layout of your folders with it; the price is that the Lineage
+  cannot offer to open the file itself, only the copy kept inside the construct.
 - **Copy the lineage** copies the tree as indented lines, for a notebook or a methods section.
 
 ## Preferences (File → Preferences…)
@@ -686,8 +687,8 @@ What Vettore starts from, kept between sessions:
   shows their buffers. Empty by default.
 - **History in saved files** — on by default: a saved file carries the document's History and
   its lineage in a comment other programs ignore, with a copy of the sequence and features of
-  everything each step was run on and the path each input was open from. Untick it to save
-  files that carry the sequence and its features only — worth doing before you send a
+  everything each step was run on and the name of the file each one came from. Untick it to
+  save files that carry the sequence and its features only — worth doing before you send a
   construct outside the lab.
 - **Minimum identity when detecting common features** — 95 % by default. Lower it to catch
   variants (a promoter a few bases off), raise it to 100 % to accept exact matches only.

@@ -4,14 +4,19 @@
 import type { SequenceData } from "./api";
 import type { WrongClone } from "./cloning/types";
 import type { Doc } from "./documents";
+import { baseName } from "./files/formats";
 
 /** An input document of a step, kept as it was when the step ran. */
 export interface HistoryParent {
   name: string;
   /** The input exactly as it was; missing when a saved file could not keep the snapshot. */
   data?: SequenceData;
-  /** The file the input was open from, so the Lineage view can offer to open the file itself. */
-  path?: string | null;
+  /**
+   * The name of the file the input was open from, so the Lineage view can say where it came
+   * from. The name only, never the folders it sat in [DECIDED 2026-12-12]: a saved file is
+   * sent to colleagues, and the lineage must not take a map of the lab's disks with it.
+   */
+  file?: string;
   /** The input's own History, which is what makes the lineage a tree rather than one step. */
   history?: HistoryEntry[];
   /** The saved file left this snapshot out because the History did not fit (engine's flag). */
@@ -38,6 +43,13 @@ export const LINEAGE_DEPTH = 20;
 const MAX_STEPS = 500;
 const MAX_PARENTS = 100;
 const MAX_TEXT = 4000;
+
+/** The file name in a value from a file: the name alone, whatever path it was written as. */
+function fileNameOf(value: unknown): { file: string } | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const name = baseName(text(value)).trim();
+  return name ? { file: name } : undefined;
+}
 
 /** A string from a file, cut to a length a view can draw. */
 function text(value: unknown, fallback = ""): string {
@@ -96,7 +108,9 @@ export function cleanHistory(stored: unknown, depth = LINEAGE_DEPTH): HistoryEnt
         parents.push({
           name: text(parent.name, "an input"),
           ...(data ? { data } : {}),
-          ...(typeof parent.path === "string" ? { path: text(parent.path) } : {}),
+          // `path` is what a file written before 2026-12-12 carried: read as a name too, so
+          // one of those files shows where an input came from without its folders.
+          ...(fileNameOf(parent.file) ?? fileNameOf(parent.path) ?? {}),
           ...(parent.snapshots_dropped || !data ? { snapshots_dropped: true } : {}),
           history: cleanHistory(parent.history, depth - 1),
         });
@@ -126,7 +140,12 @@ export function dataToSave(data: SequenceData, doc: Doc, keepHistory: boolean): 
   return keepHistory && doc.history.length ? { ...data, history: doc.history } : data;
 }
 
-/** A document as an input of a step: its content, where it came from, and its own History. */
+/** A document as an input of a step: its content, the file it came from and its own History. */
 export function snapshotOf(doc: Doc, data: SequenceData): HistoryParent {
-  return { name: doc.name, data, path: doc.path, history: doc.history };
+  return {
+    name: doc.name,
+    data,
+    ...(doc.path ? { file: baseName(doc.path) } : {}),
+    history: doc.history,
+  };
 }

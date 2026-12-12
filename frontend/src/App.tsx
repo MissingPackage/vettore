@@ -974,7 +974,6 @@ export default function App() {
                   doc={activeDoc}
                   data={editorState(activeDoc.editorName)?.sequenceData as SequenceData}
                   onReopen={(data, from) => openDocument({ ...data, name: `${data.name} (from the Lineage)` }, "Reopened", from)}
-                  onOpenFile={openPath}
                 />
               </EditorSlot>
             )}

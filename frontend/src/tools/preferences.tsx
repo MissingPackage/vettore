@@ -330,10 +330,11 @@ function PreferencesDialog(props: ToolProps) {
           <span className="vt-field-hint" id="pref-save-history-hint">
             The History goes into a comment that other programs ignore, so reopening the file
             months later still shows where the construct came from. The comment holds a copy of
-            the sequence and features of everything each step was run on, and the path each
-            input was open from on this computer, so a file you share carries its parents'
-            sequences too. Turn it off to save plain files with the sequence and its features
-            only; the History then lasts as long as the document stays open.
+            the sequence and features of everything each step was run on, and the name of the
+            file each one came from (the name only, never the folders), so a file you share
+            carries its parents' sequences too. Turn it off to save plain files with the
+            sequence and its features only; the History then lasts as long as the document
+            stays open.
           </span>
         </div>
 

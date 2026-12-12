@@ -196,8 +196,12 @@ across files and months, so that I can retrace and repeat a cloning.
 - A History too large for a file (`lineage.MAX_BLOB`) is written without the snapshots, which
   are then marked as missing; the steps are always kept.
 - The Lineage tab draws a tree from the document back to its starting files: each node has its
-  name, size, the step it came out of and the step that was run on it, to 20 steps. A node with
-  a snapshot opens it; a node whose file is still on disk also offers the file itself.
+  name, size, the step it came out of, the step that was run on it and the name of the file it
+  came from, to 20 steps. A node with a snapshot opens it.
+- A saved file records the **name** of each input's file, never its path [DECIDED 2026-12-12,
+  replacing "links to them by path when the files still exist": a construct is sent to
+  colleagues, and its lineage must not carry the layout of the laboratory's disks]. So the
+  Lineage offers the snapshot kept inside the construct, not the file on disk.
 - Tested round trip through Biopython reading and writing the file, and end to end through a
   cloning, a save and a reopen.
 

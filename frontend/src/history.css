@@ -29,3 +29,4 @@
   margin-left: var(--vt-space-2);
 }
 .vt-lineage-used { color: var(--vt-text-muted); }
+.vt-lineage-file { color: var(--vt-text-muted); }

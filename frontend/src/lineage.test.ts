@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SequenceData } from "./api";
-import { cleanHistory, dataToSave, takeHistory, type HistoryEntry } from "./history";
+import { cleanHistory, dataToSave, snapshotOf, takeHistory, type HistoryEntry } from "./history";
 import type { Doc } from "./documents";
 import { buildLineage, lineageDepth, lineageText, sizeOf } from "./lineage";
 
@@ -22,8 +22,8 @@ const GRANDPARENT: HistoryEntry[] = [
   {
     time: "19/10/2026", action: "Gibson assembly", detail: "2 fragments",
     parents: [
-      { name: "fragment A", path: "/lab/a.gb", data: seq("fragment A", 800), history: [] },
-      { name: "fragment B", path: null, data: seq("fragment B", 400), history: [] },
+      { name: "fragment A", file: "a.gb", data: seq("fragment A", 800), history: [] },
+      { name: "fragment B", data: seq("fragment B", 400), history: [] },
     ],
   },
 ];
@@ -33,9 +33,9 @@ const HISTORY: HistoryEntry[] = [
   {
     time: "21/10/2026", action: "Restriction cloning", detail: "EcoRI + BamHI",
     parents: [
-      { name: "vector", path: "/lab/vector.gb", data: seq("vector", 4000, true),
+      { name: "vector", file: "vector.gb", data: seq("vector", 4000, true),
         history: GRANDPARENT },
-      { name: "insert", path: null, data: seq("insert", 1200), history: [] },
+      { name: "insert", data: seq("insert", 1200), history: [] },
     ],
   },
 ];
@@ -69,10 +69,10 @@ describe("buildLineage", () => {
     expect(insert.usedBy).toBe("Restriction cloning");
   });
 
-  it("keeps the path of an input that came from a file, and none for one that did not", () => {
+  it("names the file an input came from, and nothing for one that had no file", () => {
     const tree = buildLineage(doc("p", HISTORY), seq("p", 10));
-    expect(tree.children[0].path).toBe("/lab/vector.gb");
-    expect(tree.children[1].path).toBeNull();
+    expect(tree.children[0].file).toBe("vector.gb");
+    expect(tree.children[1].file).toBeUndefined();
   });
 
   it("marks an input whose copy the file could not keep", () => {
@@ -228,11 +228,39 @@ describe("the step a node came out of", () => {
     ];
     const history: HistoryEntry[] = [{
       time: "t2", action: "Restriction cloning",
-      parents: [{ name: "vector", path: "/lab/vector.gb", data: seq("vector", 4000, true),
+      parents: [{ name: "vector", file: "vector.gb", data: seq("vector", 4000, true),
                   history: vectorHistory }],
     }];
     const [vector] = buildLineage(doc("p", history), seq("p", 4500, true)).children;
     expect(vector.operation).toBe("Gibson assembly");
     expect(vector.usedBy).toBe("Restriction cloning");
+  });
+});
+
+describe("where an input came from", () => {
+  it("is the name of its file, never the folders it sat in", () => {
+    // The decision of 12 December 2026: a construct is sent to colleagues, so its lineage
+    // must not take a map of the lab's disks with it.
+    const vector = doc("vector", [{ time: "t", action: "Opened" }], "/home/anna/secret/v.gb");
+    const parent = snapshotOf(vector, seq("vector", 4000, true));
+    expect(parent.file).toBe("v.gb");
+    expect(JSON.stringify(parent)).not.toContain("secret");
+  });
+
+  it("is nothing at all for a document that was never saved", () => {
+    expect(snapshotOf(doc("Insert", [{ time: "t", action: "Created" }]), seq("Insert", 100)).file)
+      .toBeUndefined();
+  });
+
+  it("drops the folders of a path a file carries, whichever platform wrote it", () => {
+    const parents = [
+      { name: "unix", data: seq("unix", 10), path: "/home/anna/secret/v.gb" },
+      { name: "windows", data: seq("windows", 10), path: "C:\\Users\\anna\\secret\\w.gb" },
+      { name: "named", data: seq("named", 10), file: "n.gb" },
+      { name: "blank", data: seq("blank", 10), path: "   " },
+    ];
+    const [step] = cleanHistory([{ time: "t", action: "Cloning", parents }]);
+    expect(step.parents?.map((p) => p.file)).toEqual(["v.gb", "w.gb", "n.gb", undefined]);
+    expect(JSON.stringify(step)).not.toContain("secret");
   });
 });

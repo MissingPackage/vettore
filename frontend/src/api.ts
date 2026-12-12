@@ -194,8 +194,6 @@ export const api = {
   /** Files waiting to be opened: from the command line, then handed over by later starts. */
   startupFiles: () => call<{ results: OpenResult[]; errors: string[] }>("startup-files"),
   openPath: (path: string) => call<OpenResult>("open-path", { path }),
-  /** Which of these files are still on disk (the Lineage view links to those). */
-  pathsExist: (paths: string[]) => call<{ existing: string[] }>("paths-exist", { paths }),
   openContent: async (file: File) =>
     call<OpenResult>("open-content", { filename: file.name, content_b64: await toBase64(file) }),
   /** Pasted text (sequence, FASTA, GenBank or EMBL record), recognised like file content. */
