@@ -19,7 +19,7 @@ biology computed by tested engines (pydna / Biopython / primer3).
 | S5 screening and lab memory | S5.1 diagnostic digest planner (lab enzymes with their buffers), S5.2 Sanger contig over several reads, S5.3 lab primer library (a shared .csv), S5.4 catalogue at 60 entries — every entry at a public record's own coordinates, and 31 of the 60 (0.3.1's 7 and this release's 24) found again in a second, independent record; the other 29 are still on one record each |
 | S6 lineage and comparison | done — S6.1 construct lineage kept inside the saved file (inputs recorded by file name, never by path), S6.2 progressive multiple alignment (All to each other), S6.3 File → Open from NCBI… |
 
-Evidence for 0.4.0: 1,112 pytest passed with 5 skipped (the 4 opt-in Qt window tests and one that needs non-root POSIX permissions), 205 vitest, 156 Playwright e2e, all green; CI builds Windows and Linux, runs the
+Evidence for 0.4.0: 1,120 pytest passed with 5 skipped (the 4 opt-in Qt window tests and one that needs non-root POSIX permissions), 205 vitest, 156 Playwright e2e, all green; CI builds Windows and Linux, runs the
 packaging smoke test against the real binary (file round trips, cloning, primer design,
 alignment, Sanger, samples, feature detection, file associations in dry run, second-start
 hand-over) and screenshots the Windows window.
@@ -42,8 +42,11 @@ annotated tag and the GitHub release notes.
 ## Next steps, in order of value to a bench user
 
 1. Check by hand on Windows (no Windows machine here): the in-app quit dialog under WebView2,
-   per-user file associations in Explorer (icon, double-click), single-window hand-over, and
-   File → Print… / Save as PDF in the WebView2 window.
+   per-user file associations in Explorer (icon, double-click), single-window hand-over,
+   File → Print… / Save as PDF in the WebView2 window, that preferences set in one run are
+   still there in the next (the per-user port of #18; the CI tests cover the logic, not a real
+   second launch on Windows), and File → Open from NCBI… behind the lab's network (proxy,
+   certificate store) on a real record such as MT612431.1.
 2. Open a Vettore-written `.dna` in the program that defines the format: the round trip is
    verified only with Biopython and sgffp.
 3. Roadmap S5/S6 (diagnostic digests, Sanger contig, lab primer library, human/mouse

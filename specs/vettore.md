@@ -241,7 +241,7 @@ across files and months, so that I can retrace and repeat a cloning.
 | S5 Screening and lab memory | S5.1 diagnostic digest planner (with the lab's own enzymes and their buffers), S5.2 Sanger contig over several reads, S5.3 lab primer library (a shared .csv), S5.4 catalogue at 60 entries — every entry at the coordinates a public record annotates, 31 of them cross-checked against a second, independent record and 29 still on one | — |
 | S6 Lineage and comparison | done: S6.1 construct lineage kept inside the saved file, S6.2 progressive multiple alignment (All to each other), S6.3 File → Open from NCBI… | — |
 
-Tests: 1,112 pytest passed with 5 skipped (the 4 opt-in Qt window tests and one that needs non-root POSIX permissions), 205 vitest, 156 Playwright end-to-end, plus a packaging smoke test that runs the packaged binary on both
+Tests: 1,120 pytest passed with 5 skipped (the 4 opt-in Qt window tests and one that needs non-root POSIX permissions), 205 vitest, 156 Playwright end-to-end, plus a packaging smoke test that runs the packaged binary on both
 platforms in CI (file round trips in every format, cloning, Tm, primer design, alignment,
 Sanger reads, sample constructs, feature detection, file associations in dry run, and a second
 start handing its file to the running copy).
