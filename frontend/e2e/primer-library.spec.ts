@@ -22,6 +22,9 @@ async function menu(page: Page, ...items: string[]) {
 // else is in the shared library file.
 const PRIMER = "GCATTCGAATGACCTGATTAACGT";
 const SEQUENCE = "AAAACCCCGGGGTTTTACAC" + PRIMER + "TTGGCCAATTGGCCAATTGG";
+// The same primer with an AscI site in front of it: 8 bases of tail over the template's
+// TTTTACAC, where only the last base pairs (by chance).
+const TAILED = "GGCGCGCC" + PRIMER;
 // A fresh oligo each run, so an earlier run's import does not count as a duplicate.
 const IMPORTED = Array.from({ length: 22 }, () => "ACGT"[Math.floor(Math.random() * 4)]).join("");
 
@@ -67,6 +70,22 @@ test("add a primer, import pasted rows, and keep it in the shared file", async (
   await page.getByTestId("pl-import-run").click();
   await expect(dialog.getByTestId("pl-notice")).toContainText("Imported 1");
   await expect(dialog.getByTestId("pl-notice")).toContainText("left out");
+
+  // A tailed primer: the dialog draws it against the template base by base, so the 5' end the
+  // user meant as a tail is never hidden behind the word "tail". Removed again right away, so
+  // the save below leaves the shared file with only what the rest of this test expects.
+  await dialog.getByTestId("pl-add-name").fill("TestSeqTailed");
+  await dialog.getByTestId("pl-add-seq").fill(TAILED);
+  await dialog.getByTestId("pl-add-button").click();
+  const tailed = dialog.getByTestId("pl-bound").locator("li").filter({ hasText: "TestSeqTailed" });
+  await expect(tailed.getByTestId("pl-align")).toBeVisible();
+  // The last base of the AscI site pairs with the template's C there by chance, so the
+  // footprint takes that one base and the tail is 7 — the point of the note: it counts the
+  // bases, instead of leaving the user to trust the word "tail".
+  await expect(tailed.getByTestId("pl-align-note")).toContainText("7 of the 7 nt 5′ tail do not match");
+  await dialog.getByTestId("pl-row").filter({ hasText: TAILED }).first()
+    .getByTestId("pl-remove").click();
+  await expect(dialog.getByTestId("pl-table")).not.toContainText("TestSeqTailed");
 
   // Closing with unsaved changes asks first; Keep editing leaves everything as it was.
   await page.getByTestId("pl-close").click();
