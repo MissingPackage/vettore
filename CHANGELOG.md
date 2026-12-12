@@ -2,6 +2,10 @@
 
 The download links in the README always point to the latest release.
 
+## Unreleased — preferences survive closing Vettore
+
+- Fixed: the Vettore window forgot every preference when it was closed — the enzyme set, My enzymes and their buffers, the gel ladder, the identity threshold, hidden amino acids. The window keeps them with the address it opens, and that address changed at every start. Vettore now opens the same address at every start, worked out from the user's Vettore folder (and kept clear of local services that are often always on, such as Zotero's connector). Only if another program holds it does a start use another one (preference changes made in that window are not kept), and the next start goes back to the usual one with the preferences.
+
 ## Unreleased — hidden amino acids stay hidden
 
 - Hiding the amino acids in the Sequence view (**View → Translations**, or only **CDS Feature Translations** in its submenu) now holds in every open document, in the files opened next and after a restart, until they are turned back on. It used to apply to one document only, so every newly opened file showed them again. Only the display changes: features, the sequence and saved files are untouched. **Restore defaults** in Preferences shows them again.

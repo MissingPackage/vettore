@@ -19,6 +19,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -113,14 +114,79 @@ def static_dir() -> Path | None:
     return next((c for c in candidates if (c / "index.html").is_file()), None)
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+# The ports a user's window can be given: below the ports systems hand out to outgoing
+# connections (Windows from 49152, Linux from 32768), so another program rarely holds one.
+PORT_RANGE = (20000, 29999)
+# Local services in that range that are often always on (Zotero's connector, Syncthing,
+# Barrier/Synergy, MongoDB, Steam, Redis Sentinel, RabbitMQ, ...): a user whose folder
+# landed on one would lose preferences at every start while that service runs.
+BUSY_PORTS = frozenset({
+    21025, 22000, 23119, 24800, 25565, 25672, 26379, 27015, 27016, 27017, 27018, 27019,
+    27036, 27037, 27123, 27124, 28015, 29015, 29418,
+})
 
 
-def start_server(port: int, token: str, startup_files: list[Path] | None = None,
+def desktop_port() -> int:
+    """The port the window opens on: the same at every start, so the window keeps its preferences.
+
+    The window keeps preferences in the page's local storage, which belongs to the page's
+    origin, port included: on a new port every start, every preference was lost. The port is
+    worked out from the user's Vettore folder (~/.vettore), not stored anywhere, so a damaged
+    settings file cannot move it.
+    """
+    return port_for(settings.home())
+
+
+def port_for(folder: Path) -> int:
+    lo, hi = PORT_RANGE
+    # fsencode: a folder name that is not UTF-8 (an old Latin-1 home on Linux) must not stop
+    # the start; resolve and normcase: one folder reached by two spellings is one port.
+    key = os.fsencode(os.path.normcase(str(folder.resolve())))
+    port = lo + zlib.crc32(key) % (hi - lo + 1)
+    while port in BUSY_PORTS:
+        port = lo if port == hi else port + 1
+    return port
+
+
+def _listen(port: int) -> socket.socket:
+    """A socket listening on 127.0.0.1:port, bound as asyncio would bind it; OSError if taken."""
+    sock = socket.socket()
+    try:
+        if sys.platform != "win32":
+            # A port whose last connections are still closing (a quick restart) is free. On
+            # Windows that option would let two sockets share a port, so it is left off there.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", port))
+        sock.listen(128)
+    except OSError:
+        sock.close()
+        raise
+    return sock
+
+
+def _listen_for_window(asked: int | None) -> socket.socket:
+    """The socket the window's server runs on: the port asked for, or this user's own."""
+    if asked:
+        return _listen(asked)
+    port = desktop_port()
+    try:
+        return _listen(port)
+    except OSError as exc:
+        # Another program holds this user's port (or the last Vettore is still closing): run
+        # on any free one. Preferences changed in this window stay with that port; the next
+        # start goes back to the usual one and finds them.
+        log.warning("Port %d is in use (%s): this window will not keep preference changes",
+                    port, exc)
+        return _listen(0)
+
+
+def start_server(sock: socket.socket, token: str, startup_files: list[Path] | None = None,
                  on_unsaved=None, on_hand_over=None):
+    """Serve the app on a socket already listening (``_listen``), and wait until it answers.
+
+    Listening first, before the server runs, means the health check can only reach this
+    server: a port another program holds fails in ``_listen``, before any request is sent.
+    """
     import uvicorn
 
     from .server import TOKEN_HEADER, create_app
@@ -128,12 +194,16 @@ def start_server(port: int, token: str, startup_files: list[Path] | None = None,
     app = create_app(token, static_dir(), startup_files or [], on_unsaved, on_hand_over)
     # log_config=None: uvicorn's default formatter calls isatty() on streams that do not
     # exist in windowed builds; our own logging setup is used instead.
+    port = sock.getsockname()[1]
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning",
                             log_config=None)
     server = uvicorn.Server(config)
-    threading.Thread(target=server.run, daemon=True).start()
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
+        if not thread.is_alive():   # the server stopped before it answered
+            break
         try:
             req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health",
                                          headers={TOKEN_HEADER: token})
@@ -282,8 +352,9 @@ def main(argv: list[str] | None = None) -> None:
         if single and _hand_over(files):
             return
         token = args.token or secrets.token_urlsafe(24)
-        port = args.port or free_port()
-        start_server(port, token, files, api.set_unsaved, api._handed_over)
+        sock = _listen_for_window(args.port)
+        port = sock.getsockname()[1]
+        start_server(sock, token, files, api.set_unsaved, api._handed_over)
         if single:
             record = instance.register(port, token)
     try:
