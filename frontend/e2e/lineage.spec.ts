@@ -93,8 +93,12 @@ test("the saved file carries the History, and the preference leaves it out", asy
   expect(fs.readFileSync(saved, "utf-8")).toContain("##vettore-lineage-v1");
 
   // Opened again: the step and the snapshots of its inputs are back.
+  // The product's own tab is still open and has the same name: wait for the new tab, or the
+  // Lineage click can land on the product just before the reopened file takes the focus.
+  const tabs = await page.locator(".vt-doctab").count();
   await page.getByTestId("file-input").setInputFiles(saved);
-  await expect(page.locator(".vt-doctab.active")).toContainText("pVector + Insert");
+  await expect(page.locator(".vt-doctab")).toHaveCount(tabs + 1);
+  await expect(page.locator(".vt-doctab.active")).toContainText("pVector-Insert");
   await page.getByTestId("view-lineage").click();
   await expect(page.getByTestId("lineage-view")).toContainText("used by Restriction cloning");
   await expect(page.getByTestId("lineage-node")).toHaveCount(3);
