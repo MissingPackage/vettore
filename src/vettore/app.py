@@ -12,6 +12,7 @@ import contextlib
 import json
 import logging
 import os
+import random
 import secrets
 import socket
 import sys
@@ -119,6 +120,48 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+# Where a port is first chosen: below the ports systems hand out to outgoing connections
+# (Windows from 49152, Linux from 32768), so another program is unlikely to hold it later.
+PORT_RANGE = (20000, 29999)
+
+
+def port_available(port: int) -> bool:
+    """Whether the server could listen on 127.0.0.1:port now."""
+    with socket.socket() as s:
+        if sys.platform != "win32":
+            # As the server binds (asyncio does on POSIX): a port whose last connections are
+            # still closing is free. On Windows that option would let two sockets share a port.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+        return True
+
+
+def desktop_port() -> int:
+    """The same port at every start, so the window keeps its preferences.
+
+    The window keeps preferences in the page's local storage, which belongs to the page's
+    origin, port included: on a new port every start, every preference was lost. The port is
+    chosen once per user and kept in settings; if another program holds it, this start runs on
+    a free port (its preference changes stay with that port) and the next one tries again.
+    """
+    saved = settings.saved_port()
+    if saved is not None:
+        if port_available(saved):
+            return saved
+        log.warning("Port %d is in use: preferences changed in this window will not be kept", saved)
+        return free_port()
+    rng = random.SystemRandom()
+    for _ in range(50):
+        port = rng.randint(*PORT_RANGE)
+        if port_available(port):
+            settings.remember_port(port)
+            return port
+    return free_port()
+
+
 def start_server(port: int, token: str, startup_files: list[Path] | None = None,
                  on_unsaved=None, on_hand_over=None):
     import uvicorn
@@ -131,9 +174,12 @@ def start_server(port: int, token: str, startup_files: list[Path] | None = None,
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning",
                             log_config=None)
     server = uvicorn.Server(config)
-    threading.Thread(target=server.run, daemon=True).start()
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
+        if not thread.is_alive():   # it could not listen on the port (uvicorn exits)
+            break
         try:
             req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health",
                                          headers={TOKEN_HEADER: token})
@@ -282,8 +328,16 @@ def main(argv: list[str] | None = None) -> None:
         if single and _hand_over(files):
             return
         token = args.token or secrets.token_urlsafe(24)
-        port = args.port or free_port()
-        start_server(port, token, files, api.set_unsaved, api._handed_over)
+        port = args.port or desktop_port()
+        try:
+            start_server(port, token, files, api.set_unsaved, api._handed_over)
+        except RuntimeError:
+            if args.port:
+                raise
+            # The kept port was taken between the check and the start: any free one will do.
+            log.warning("Could not start on port %d; using another one this time", port)
+            port = free_port()
+            start_server(port, token, files, api.set_unsaved, api._handed_over)
         if single:
             record = instance.register(port, token)
     try:

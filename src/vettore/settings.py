@@ -87,3 +87,18 @@ def remember_folder(folder: Path) -> None:
         _state_file().write_text(json.dumps(state, indent=1), encoding="utf-8")
     except OSError:
         pass
+
+
+def saved_port() -> int | None:
+    """The port this user's Vettore window runs on (see ``app.desktop_port``), once chosen."""
+    port = _state().get("port")
+    return port if isinstance(port, int) and not isinstance(port, bool) and 1024 <= port <= 65535 else None
+
+
+def remember_port(port: int) -> None:
+    state = _state()
+    state["port"] = port
+    try:
+        _state_file().write_text(json.dumps(state, indent=1), encoding="utf-8")
+    except OSError:
+        pass
