@@ -12,7 +12,6 @@ import contextlib
 import json
 import logging
 import os
-import random
 import secrets
 import socket
 import sys
@@ -20,6 +19,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -120,46 +120,38 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-# Where a port is first chosen: below the ports systems hand out to outgoing connections
-# (Windows from 49152, Linux from 32768), so another program is unlikely to hold it later.
+# The ports a user's window can be given: below the ports systems hand out to outgoing
+# connections (Windows from 49152, Linux from 32768), so another program rarely holds one.
 PORT_RANGE = (20000, 29999)
 
 
-def port_available(port: int) -> bool:
-    """Whether the server could listen on 127.0.0.1:port now."""
-    with socket.socket() as s:
-        if sys.platform != "win32":
-            # As the server binds (asyncio does on POSIX): a port whose last connections are
-            # still closing is free. On Windows that option would let two sockets share a port.
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind(("127.0.0.1", port))
-        except OSError:
-            return False
-        return True
-
-
 def desktop_port() -> int:
-    """The same port at every start, so the window keeps its preferences.
+    """The port the window opens on: the same at every start, so the window keeps its preferences.
 
     The window keeps preferences in the page's local storage, which belongs to the page's
     origin, port included: on a new port every start, every preference was lost. The port is
-    chosen once per user and kept in settings; if another program holds it, this start runs on
-    a free port (its preference changes stay with that port) and the next one tries again.
+    worked out from the user's Vettore folder (~/.vettore), not stored anywhere, so a damaged
+    settings file cannot move it, and two users of one computer get different ones.
     """
-    saved = settings.saved_port()
-    if saved is not None:
-        if port_available(saved):
-            return saved
-        log.warning("Port %d is in use: preferences changed in this window will not be kept", saved)
-        return free_port()
-    rng = random.SystemRandom()
-    for _ in range(50):
-        port = rng.randint(*PORT_RANGE)
-        if port_available(port):
-            settings.remember_port(port)
-            return port
-    return free_port()
+    lo, hi = PORT_RANGE
+    key = os.path.normcase(str(settings.home().resolve())).encode("utf-8")
+    return lo + zlib.crc32(key) % (hi - lo + 1)
+
+
+def _listen(port: int) -> socket.socket:
+    """A socket listening on 127.0.0.1:port, bound as asyncio would bind it; OSError if taken."""
+    sock = socket.socket()
+    try:
+        if sys.platform != "win32":
+            # A port whose last connections are still closing (a quick restart) is free. On
+            # Windows that option would let two sockets share a port, so it is left off there.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", port))
+        sock.listen(128)
+    except OSError:
+        sock.close()
+        raise
+    return sock
 
 
 def start_server(port: int, token: str, startup_files: list[Path] | None = None,
@@ -174,11 +166,14 @@ def start_server(port: int, token: str, startup_files: list[Path] | None = None,
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning",
                             log_config=None)
     server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, daemon=True)
+    # Listening here, before the server runs, means the health check below can only reach
+    # this server: a port another program holds fails now (OSError), not after the check.
+    sock = _listen(port)
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
-        if not thread.is_alive():   # it could not listen on the port (uvicorn exits)
+        if not thread.is_alive():   # the server stopped before it answered
             break
         try:
             req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health",
@@ -331,11 +326,14 @@ def main(argv: list[str] | None = None) -> None:
         port = args.port or desktop_port()
         try:
             start_server(port, token, files, api.set_unsaved, api._handed_over)
-        except RuntimeError:
+        except OSError as exc:
             if args.port:
                 raise
-            # The kept port was taken between the check and the start: any free one will do.
-            log.warning("Could not start on port %d; using another one this time", port)
+            # Another program holds this user's port (or the last Vettore is still closing):
+            # run on a free one. Preferences changed in this window stay with that port; the
+            # next start goes back to the usual one and finds them.
+            log.warning("Port %d is in use (%s): this window will not keep preference changes",
+                        port, exc)
             port = free_port()
             start_server(port, token, files, api.set_unsaved, api._handed_over)
         if single:

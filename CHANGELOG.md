@@ -4,7 +4,7 @@ The download links in the README always point to the latest release.
 
 ## Unreleased — preferences survive closing Vettore
 
-- Fixed: the Vettore window forgot every preference when it was closed — the enzyme set, My enzymes and their buffers, the gel ladder, the identity threshold, hidden amino acids. The window keeps them with the address it opens, and that address changed at every start. Vettore now picks its address once and opens the same one every time; only if another program holds it does a start use another one, and the next start goes back to the usual one with the preferences.
+- Fixed: the Vettore window forgot every preference when it was closed — the enzyme set, My enzymes and their buffers, the gel ladder, the identity threshold, hidden amino acids. The window keeps them with the address it opens, and that address changed at every start. Vettore now opens the same address at every start, worked out from the user's Vettore folder, so two users of one computer each keep their own. Only if another program holds it does a start use another one (preference changes made in that window are not kept), and the next start goes back to the usual one with the preferences.
 
 ## Unreleased — hidden amino acids stay hidden
 
