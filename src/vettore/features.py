@@ -133,8 +133,8 @@ def _candidate_offsets(target: str, feature: str) -> set[int]:
 #: (start, end, identity, first, last, frameshift, shifted) of a hit: start and end on the
 #: target, inclusive; first and last the bases of the query it covers, as a 0-based half-open
 #: range; frameshift whether the indels inside a coding sequence break its reading frame;
-#: shifted how many residues indels that make up for each other change, when that leaves the
-#: protein whole (no stop, frame restored).
+#: shifted how many residues the indels change where they leave the reading frame right
+#: again at the end of the match, whether they cancel out or add up to whole codons.
 Hit = tuple[int, int, float, int, int, bool, int]
 
 Column = tuple[int | None, int | None, bool]
@@ -155,9 +155,9 @@ class Match:
     entry_length: int    # length of the catalogue entry
     part: tuple[int, int]  # the bases of the entry the match covers, 1-based inclusive
     frameshift: bool = False  # a coding sequence whose indels break its reading frame
-    # Residues changed by indels that cancel out, the reading frame restored. Any of them is
-    # shown in amber and left unticked: the protein has no stop and the frame is right again,
-    # but a single residue of a construct is worth looking at before it is annotated.
+    # Residues the indels change where they leave the reading frame right again at the end of
+    # the match. Any of them is shown in amber and left unticked: the frame is right, but the
+    # protein is not the catalogue's there, and one residue of a construct is worth a look.
     shifted: int = 0
     stop: int = 0        # the residue at which a premature stop codon ends the protein
 

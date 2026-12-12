@@ -27,9 +27,9 @@ interface Detected {
   catalogueTo?: number;
   /** A coding sequence whose indels break its reading frame. */
   frameshift?: boolean;
-  /** Residues changed by indels that cancel out (the frame is restored after them). */
+  /** Residues changed by indels that leave the reading frame right again after them. */
   residuesChanged?: number;
-  /** Set when that is more than a few residues: a stretch of the protein is another sequence. */
+  /** Set whenever any residue is changed that way: the protein is not the catalogue's there. */
   shiftWarning?: boolean;
   /** The residue at which a premature stop codon ends the protein, or null. */
   prematureStop?: number | null;
@@ -54,7 +54,7 @@ function annotatedText(f: Detected): string {
  * "bases 4–708 of 711" when the match covers only part of the catalogue entry, so a 100 %
  * over a shorter stretch is not read as the whole element, and "3 bp inserted" (or missing)
  * when the vector's copy is longer or shorter than that part; null when neither. Residues
- * changed by indels that cancel out are always a warning, so they are said in amber instead.
+ * changed by indels are always a warning, so they are said in the amber line instead.
  */
 function partText(f: Detected): string | null {
   const { catalogueFrom: from, catalogueTo: to, catalogueLength: total } = f;
@@ -160,7 +160,9 @@ export default function DetectFeaturesDialog(props: { doc: OpenDoc; onClose: () 
           `${f.source} (${f.identity.toFixed(1)}% identity${partText(f) ? `; ${partText(f)}` : ""})`
             + (f.frameshift ? "; the reading frame is broken (frameshift)" : "")
             + (f.prematureStop ? `; a premature stop codon ends the protein at residue ${f.prematureStop}` : "")
-            + (f.shiftWarning ? `; ${residues(f.residuesChanged ?? 0)} changed by indels that cancel out` : ""),
+            + ((f.residuesChanged ?? 0) > 0
+              ? `; ${residues(f.residuesChanged ?? 0)} changed by indels that leave the reading frame right again`
+              : ""),
         ],
       },
     }));
@@ -278,11 +280,11 @@ export default function DetectFeaturesDialog(props: { doc: OpenDoc; onClose: () 
                           Check the sequence before adding it.
                         </span>
                       ) : null}
-                      {f.shiftWarning && (
+                      {(f.residuesChanged ?? 0) > 0 && (
                         <span className="vt-warn vt-detect-doubt-text" data-testid="detect-shift">
-                          {residues(f.residuesChanged ?? 0)} changed: indels that cancel out
-                          restore the reading frame, but the protein differs from the catalogue
-                          over that stretch. Check the sequence before adding it.
+                          {residues(f.residuesChanged ?? 0)} changed: the indels here leave the
+                          reading frame right again, but the protein is not the catalogue's over
+                          that stretch. Check the sequence before adding it.
                         </span>
                       )}
                       {f.labelWarning ? (

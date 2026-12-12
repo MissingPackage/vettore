@@ -215,6 +215,9 @@ def _egfp_edited(edit) -> str:
     (lambda s: s[:303] + "T" + s[303:333] + s[334:], 11, 102),
     # One base in at 150 and one out at 550: the frame comes back, 130 residues later.
     (lambda s: s[:150] + "A" + s[150:550] + s[551:], 130, 0),
+    # One base in at 308 and one out at 311: a single residue differs, and that is already
+    # enough for the amber warning, which reads "1 residue changed".
+    (lambda s: s[:308] + "T" + s[308:311] + s[312:], 1, 0),
     # No indel, a TAA in place of codon 151: the protein ends there, with no residue changed
     # by an indel, so there is no shift warning on this one.
     (lambda s: s[:450] + "TAA" + s[453:], 0, 151),
