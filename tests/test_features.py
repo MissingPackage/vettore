@@ -204,25 +204,26 @@ def _egfp_edited(edit) -> str:
     return edit(egfp.sequence)
 
 
-@pytest.mark.parametrize(("edit", "changed", "stop", "warning"), [
+@pytest.mark.parametrize(("edit", "changed", "stop"), [
     # One base rotated 18 places, as in the pac gene of the pIRESpuro vectors (Z75185.1):
     # the aligner reads it as a deletion and an insertion, and six residues of a whole
     # protein differ.
-    (lambda s: s[:300] + s[301:319] + s[300] + s[319:], 6, 0, False),
-    # One base in at 300 and one out at 330: eleven residues differ, more than a few.
-    (lambda s: s[:300] + ("A" if s[300] != "A" else "C") + s[300:330] + s[331:], 11, 0, True),
+    (lambda s: s[:300] + s[301:319] + s[300] + s[319:], 6, 0),
+    # One base in at 300 and one out at 330: eleven residues differ.
+    (lambda s: s[:300] + ("A" if s[300] != "A" else "C") + s[300:330] + s[331:], 11, 0),
     # A T in at 303 and a base out at 333: the codons between read TAA, a stop at residue 102.
-    (lambda s: s[:303] + "T" + s[303:333] + s[334:], 11, 102, True),
+    (lambda s: s[:303] + "T" + s[303:333] + s[334:], 11, 102),
     # One base in at 150 and one out at 550: the frame comes back, 130 residues later.
-    (lambda s: s[:150] + "A" + s[150:550] + s[551:], 130, 0, True),
-    # No indel, a TAA in place of codon 151: the protein ends there.
-    (lambda s: s[:450] + "TAA" + s[453:], 0, 151, False),
+    (lambda s: s[:150] + "A" + s[150:550] + s[551:], 130, 0),
+    # No indel, a TAA in place of codon 151: the protein ends there, with no residue changed
+    # by an indel, so there is no shift warning on this one.
+    (lambda s: s[:450] + "TAA" + s[453:], 0, 151),
 ])
-def test_indels_that_cancel_out_and_stops_inside_a_cds(edit, changed, stop, warning):
+def test_indels_that_cancel_out_and_stops_inside_a_cds(edit, changed, stop):
     """The frame is right again after the second indel, so it is not a frameshift: the row
     says how many residues differ (counted on the translations, as a biologist would), is
-    amber past a few, and a stop codon inside the protein, from indels or a substitution, is
-    named with the residue where the protein ends."""
+    amber whenever any of them does, and a stop codon inside the protein, from indels or a
+    substitution, is named with the residue where the protein ends."""
     edited = _egfp_edited(edit)
     protein = str(Seq(edited).translate())
     assert (protein.find("*") + 1 if "*" in protein[:-1] else 0) == stop
@@ -233,7 +234,7 @@ def test_indels_that_cancel_out_and_stops_inside_a_cds(edit, changed, stop, warn
         assert not match.frameshift, strand
         assert (match.shifted, match.stop) == (changed, stop), strand
         row = match.as_dict(len(construct))
-        assert (row["residuesChanged"], row["shiftWarning"]) == (changed, warning)
+        assert (row["residuesChanged"], row["shiftWarning"]) == (changed, changed > 0)
         assert row["prematureStop"] == (stop or None)
 
 
@@ -2021,7 +2022,8 @@ def test_the_pac_of_a_pirespuro_vector_is_reported_as_an_intact_gene():
     over an 18-base window that reads as one base rotated — a deletion and an insertion
     nineteen bases apart — and the aligner prefers that to the mismatches an ungapped placement
     would need. The indels cancel out, so this is not a frameshift: the row counts the residues
-    the rotation changes (5), names no premature stop, and is ticked like any other match.
+    the rotation changes (5) and names no premature stop. Any residue changed this way is
+    worth a look before the element is annotated, so the row is amber and left unticked.
     """
     pac = entry("PuroR (pac)")
     [match] = [m for m in detect(record_sequence("Z75185.1")) if m.name == pac.name]
@@ -2035,7 +2037,7 @@ def test_the_pac_of_a_pirespuro_vector_is_reported_as_an_intact_gene():
     assert len(protein) - 1 == 200, len(protein) - 1
     assert not match.frameshift and not match.stop
     assert match.shifted == 5
-    assert match.as_dict(len(record_sequence("Z75185.1")))["shiftWarning"] is False
+    assert match.as_dict(len(record_sequence("Z75185.1")))["shiftWarning"] is True
 
 
 def test_both_copies_of_a_tandem_tag_are_reported():

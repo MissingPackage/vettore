@@ -228,8 +228,10 @@ test("two indels that cancel out are not called a frameshift", async ({ page }) 
   const row = page.getByTestId("detect-row").filter({ hasText: "EGFP" });
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row.getByTestId("detect-frameshift")).toHaveCount(0);
-  await expect(row.getByTestId("detect-part")).toHaveText("· 6 residues changed by indels");
-  await expect(row.getByRole("checkbox")).toBeChecked();
+  // Not a frameshift, but the six changed residues are a warning of their own: amber, with
+  // the count, and left for the user to tick.
+  await expect(row.getByTestId("detect-shift")).toContainText("6 residues changed");
+  await expect(row.getByRole("checkbox")).not.toBeChecked();
 });
 
 test("a stop codon inside a coding sequence is named and not ticked", async ({ page }) => {

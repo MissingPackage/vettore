@@ -141,10 +141,6 @@ Column = tuple[int | None, int | None, bool]
 
 STOP_CODONS = frozenset({"TAA", "TAG", "TGA"})
 
-#: Indels that cancel out but change more residues than this are still shown in amber and
-#: left unticked: the protein has no stop, but a stretch of it is another sequence.
-SHIFT_WARNING = 10
-
 
 @dataclass
 class Match:
@@ -159,7 +155,10 @@ class Match:
     entry_length: int    # length of the catalogue entry
     part: tuple[int, int]  # the bases of the entry the match covers, 1-based inclusive
     frameshift: bool = False  # a coding sequence whose indels break its reading frame
-    shifted: int = 0     # residues changed by indels that cancel out, the frame restored
+    # Residues changed by indels that cancel out, the reading frame restored. Any of them is
+    # shown in amber and left unticked: the protein has no stop and the frame is right again,
+    # but a single residue of a construct is worth looking at before it is annotated.
+    shifted: int = 0
     stop: int = 0        # the residue at which a premature stop codon ends the protein
 
     def span(self, length: int) -> set[int]:
@@ -175,7 +174,7 @@ class Match:
                 "catalogueLength": self.entry_length, "catalogueFrom": self.part[0],
                 "catalogueTo": self.part[1], "frameshift": self.frameshift,
                 "residuesChanged": self.shifted,
-                "shiftWarning": self.shifted > SHIFT_WARNING,
+                "shiftWarning": self.shifted > 0,
                 "prematureStop": self.stop or None}
 
 
