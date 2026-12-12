@@ -51,6 +51,10 @@ Start here: **[user guide](docs/USER-GUIDE.md)** · what changed: [changelog](CH
 - PCR (tailed primers, amplicons across the origin), site-directed mutagenesis with back-to-back
   primers, primers placed on a region at a target Tm, and primer3 design of the best pairs
   around a region with hairpin and dimer checks.
+- The primers your lab already has, kept in one shared `.csv` that colleagues can edit at the
+  same time: searched, drawn on any open plasmid wherever they bind (either strand, tails and up
+  to two mismatches, with the alignment shown base by base), offered when a pair you own already
+  amplifies the region you were about to design for.
 
 **Verification**
 - Sanger reads aligned to the expected construct on either strand, with chromatograms, a
@@ -64,11 +68,11 @@ Start here: **[user guide](docs/USER-GUIDE.md)** · what changed: [changelog](CH
 - Simulated agarose gels against NEB, Thermo and Invitrogen ladders, and the single or double
   digest that tells the expected clone from the wrong ones on one gel — chosen from the enzymes
   in your own freezer, with the buffer you digest each in.
-- Automatic annotation of 60 elements: AAV ITRs, promoters (with the species they come from),
+- Automatic annotation of 60 elements: AAV ITRs, promoters (the name says the species where a promoter is used in more than one),
   WPRE, polyA signals, selection markers, origins, fluorescent proteins, recombinases and their
   sites, 2A peptides, an IRES, Cas9 and epitope tags. Every entry is a real stretch of a public
-  GenBank record at the coordinates that record annotates, shown in the dialog; the 31 newer ones
-  were each found again in a second, independent record. A coding sequence whose reading frame
+  GenBank record at the coordinates that record annotates, shown in the dialog; 31 of the 60 were
+  each found again in a second, independent record and 29 still rest on one. A coding sequence whose reading frame
   the construct broke is said to be broken rather than passed as a 99 % match. Plus an AAV
   packaging check of the cargo between the ITRs.
 
