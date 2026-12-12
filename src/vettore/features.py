@@ -112,7 +112,7 @@ def _candidate_offsets(target: str, feature: str) -> set[int]:
         152.15 M, with the annotations unchanged throughout. Those failures are the alarm
         working. The bounds are not stale and must not be raised to accommodate it;
       * a scan that reads **IUPAC ambiguity codes** in the document changes nothing today only
-        because no catalogue entry carries an ambiguity code — 0 of the 36 — so no seed does
+        because no catalogue entry carries an ambiguity code — 0 of the 60 — so no seed does
         either. Add one and it behaves like the mismatch case.
 
     So if tolerance is ever wanted here, the tolerant scan belongs in C or in a compiled
