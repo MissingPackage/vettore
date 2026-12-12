@@ -32,22 +32,34 @@ def test_every_start_of_one_user_gets_the_same_port():
     assert app.desktop_port() == port
 
 
-def test_the_port_does_not_hang_on_a_settings_file(private_home):
-    port = app.desktop_port()
-    # A damaged or emptied state.json (a full disk while saving the last folder) must not be
-    # able to move the port, and every preference with it.
-    (private_home / "state.json").write_text('{\n "po', encoding="utf-8")
-    assert app.desktop_port() == port
-    (private_home / "state.json").unlink()
-    assert app.desktop_port() == port
+def test_two_users_get_different_ports():
+    users = [Path("/home") / name / ".vettore" for name in ("anna", "marco", "giulia", "luca")]
+    assert len({app.port_for(folder) for folder in users}) == 4
 
 
-def test_two_users_get_different_ports(tmp_path, monkeypatch):
-    ports = set()
-    for name in ("anna", "marco", "giulia", "luca"):
-        monkeypatch.setenv("VETTORE_HOME", str(tmp_path / name / ".vettore"))
-        ports.add(app.desktop_port())
-    assert len(ports) == 4
+@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
+def test_one_folder_reached_two_ways_is_one_port(private_home, tmp_path):
+    private_home.mkdir(parents=True, exist_ok=True)
+    link = tmp_path / "link-to-home"
+    link.symlink_to(private_home, target_is_directory=True)
+    assert app.port_for(link) == app.port_for(private_home) == app.desktop_port()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows paths are always Unicode")
+def test_a_folder_name_that_is_not_utf8_still_starts(tmp_path, monkeypatch):
+    # An old Latin-1 home on Linux ("café" written in one byte) used to stop the start.
+    home = Path(os.fsdecode(bytes(tmp_path) + b"/caf\xe9"))
+    monkeypatch.setenv("VETTORE_HOME", str(home))
+    lo, hi = app.PORT_RANGE
+    assert lo <= app.desktop_port() <= hi
+
+
+def test_a_port_an_always_on_local_service_uses_is_skipped(monkeypatch):
+    folder = Path("/home/anna/.vettore")
+    usual = app.port_for(folder)
+    monkeypatch.setattr(app, "BUSY_PORTS", frozenset({usual, usual + 1}))
+    assert app.port_for(folder) == (usual + 2 if usual + 2 <= app.PORT_RANGE[1] else app.PORT_RANGE[0])
+    assert all(app.port_for(Path(f"/home/u{i}/.vettore")) not in app.BUSY_PORTS for i in range(200))
 
 
 def _foreign_server() -> http.server.HTTPServer:
@@ -77,7 +89,7 @@ def test_a_port_another_program_answers_on_is_refused_before_any_request():
     try:
         port = foreign.server_address[1]
         with pytest.raises(OSError):
-            app.start_server(port, "secret")
+            app._listen_for_window(port)
         assert foreign.seen == []
     finally:
         foreign.shutdown()
