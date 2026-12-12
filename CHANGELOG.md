@@ -2,6 +2,10 @@
 
 The download links in the README always point to the latest release.
 
+## Unreleased — hidden amino acids stay hidden
+
+- Hiding the amino acids in the Sequence view (**View → Translations**, or only **CDS Feature Translations** in its submenu) now holds in every open document, in the files opened next and after a restart, until they are turned back on. It used to apply to one document only, so every newly opened file showed them again. Only the display changes: features, the sequence and saved files are untouched. **Restore defaults** in Preferences shows them again.
+
 ## Unreleased — several Sanger reads, one verdict
 
 - In Tools → Align to Reference DNA Sequence…, two or more reads of a clone give one consensus over the expected plasmid: the reads vote with their summed quality, an insertion or deletion is voted as one event, N and mixed calls are no call, and every position where the reads disagree is listed with each read's call and quality. The same trace chosen twice is counted once.
@@ -13,7 +17,7 @@ The download links in the README always point to the latest release.
 
 - Fixed: with the minimum identity at 98 %, Detect Common Features could still list an element at 95 % (an SV40 polyA in pTAL7B and in pT-PGK-mCherry). The bases that differed were the cloning sites around the element, which were annotated as part of it. Only the part of the element that is really there is annotated now, the identity shown is over exactly those bases, and no row is below the threshold.
 - A coding sequence is annotated in whole codons of its own frame, from the vector's own start and stop codons when they sit in frame next to the match: a NeoR whose ATG is followed by an inserted NcoI codon runs ATG GGG ATT… to its stop, as the record annotates it, and an mCherry that stops with TAG keeps its stop.
-- A coding sequence whose insertions or deletions break the reading frame, overall or over a codon or more between two that make up for each other, is marked "Frameshift" and not ticked, instead of passing as a 99 % match.
+- A coding sequence whose insertions or deletions break the reading frame is marked "Frameshift" and not ticked, instead of passing as a 99 % match. Indels that leave the reading frame right again (one base rotated a few places, as in the pac gene of the pIRESpuro vectors, or indels that add up to whole codons) only change the residues between them: the amber warning says how many ("5 residues changed"), and any changed residue makes the row amber and unticked, down to one. A stop codon inside a coding sequence, from a substitution or from indels, is marked "Premature stop" with the residue where the protein ends, and not ticked.
 - When a match covers only part of the catalogue entry, the Size column and the feature's notes say which part ("708 bp · bases 4–711 of 711"), and how many bases the copy here has more or fewer than that part ("3 bp inserted").
 - An identity just below 100 % (one mismatch in SaCas9 is 99.97 %) is shown as 99.9 %, not 100.0 %.
 
@@ -33,6 +37,13 @@ The download links in the README always point to the latest release.
 - File → Open from NCBI… opens a public GenBank record by its accession number (for example MT612431.1) as a new, unsaved document; the welcome screen has the same link. It is the only thing in Vettore that uses the internet, only when you press Open, and it sends nothing but the accession number; no account is needed.
 - Offline, the dialog says so plainly and stays open; nothing else in Vettore changes. A mistyped, unknown or protein accession, a genome too large to open (over 2 Mb, refused before downloading) and a network that blocks secure connections each get one sentence saying what to do. An accession typed without its version opens under the version NCBI sends.
 - File → Preferences → Allow Open from NCBI (on by default) hides the menu item when unticked.
+
+## Unreleased — where a construct came from
+
+- A saved file carries the document's History: the steps, their parameters and a copy of everything each step was run on. GenBank files keep it in a comment that other programs ignore (and that survives a round trip through them); `.dna` files keep it in their notes. Reopening the file months later shows the History and reopens those copies.
+- The new **Lineage** tab (Ctrl+7) draws the document and, under it, the documents it was made from, each with its size and the step it came out of, up to 20 steps back. **Open the snapshot** opens an input as it was when the step ran, and each line names the file that input came from. **Copy the lineage** copies the tree for a notebook.
+- **File → Preferences → History in saved files** leaves the History out of saved files for anyone who would rather share plain ones — worth doing before a construct leaves the lab, because the comment also carries each input's sequence, as the guide now says. What it does not carry is where your files are: an input is recorded by the name of its file, never by its path. A History too large for a file keeps the nearest copies and leaves the furthest out, saying so where a copy would be.
+- A comment Vettore does not understand is no longer lost when you save: the note the file came with, and the `##Assembly-Data##` tables of a record from NCBI, are written back as they were.
 
 ## Unreleased — a lighter, clearer frame
 

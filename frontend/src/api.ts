@@ -1,5 +1,6 @@
 // Bridge to the local Python engine (HTTP on 127.0.0.1, guarded by a session token).
 import { engineErrorText } from "./files/engineErrors";
+import type { HistoryEntry } from "./documents";
 import type { PlannerResponse } from "./tools/digestPlannerText";
 import type { BoundPrimer, LibraryFile, LibraryPrimer, RejectedRow } from "./tools/primerLibraryText";
 
@@ -25,6 +26,14 @@ export interface SequenceData {
   circular: boolean;
   features: OveAnnotation[] | Record<string, OveAnnotation>;
   primers: OveAnnotation[] | Record<string, OveAnnotation>;
+  /**
+   * The document's History as the file carries it (S6.1): read from a saved file, and sent
+   * back when the document is saved. It lives on the Doc, not in the editor, so it is taken
+   * off the data when a file is opened and put back on when one is written.
+   */
+  history?: HistoryEntry[];
+  /** The COMMENT the file was opened with, written back on save (without the History block). */
+  comment?: string;
 }
 
 export interface OpenResult {

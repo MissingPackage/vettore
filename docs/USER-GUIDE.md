@@ -27,6 +27,7 @@ when you ask for it and sends nothing but the accession number.
 - [Choosing a diagnostic digest](#choosing-a-diagnostic-digest-tools--find-diagnostic-digest)
 - [Saving and sharing](#saving-and-sharing)
 - [History of a file](#history-of-a-file)
+- [Where a construct came from](#where-a-construct-came-from-the-lineage-tab)
 - [Preferences](#preferences-file--preferences)
 - [Help menu](#help-menu)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -162,7 +163,7 @@ for you to send back.
 | Menu bar | File, Edit, View, Enzymes, Features, Primers, Actions, Tools, Help |
 | Toolbar | Save, undo/redo, cut sites, features, ORFs, find, visibility |
 | Document tabs | One per open file; the open one has a blue line along its top edge |
-| View tabs | Map, Sequence, Enzymes, Features, Primers, History — also Ctrl+1 … Ctrl+6 |
+| View tabs | Map, Sequence, Enzymes, Features, Primers, History, Lineage — also Ctrl+1 … Ctrl+7 |
 | Enzyme set | The set shown on the map (top right) |
 | Status bar | Length, topology and %GC; for a selection also its range, length, %GC and Tm |
 | Messages | Top right; they stay until you close them (×) or click **Dismiss all**. Confirmations such as "Saved" disappear on their own |
@@ -174,12 +175,20 @@ selected, and Enter or Space uses it.
 
 - **Map** — circular or linear map with features, cut sites and primers. Click a feature to
   select it; the selection is shown in every view.
-- **Sequence** — both strands with features, translations, cut sites and primers.
+- **Sequence** — both strands with features, translations, cut sites and primers. To hide the
+  amino acids drawn under the DNA, click **View → Translations**; to hide only those of the CDS
+  features, point at **View → Translations** and click **CDS Feature Translations**. Click again
+  to bring them back. Only the display changes, not the file, and the choice holds in every open
+  document, in the files you open next and after you restart Vettore. **Show All**, **Hide All**
+  and turning on a frame in **Full Sequence Translation** switch the translations too, so they
+  count as the same choice.
 - **Enzymes** — every enzyme of the chosen set that cuts, with the number of sites, the cut
   positions and the kind of ends. Click a position to select that site; switch to **Map**
   (Ctrl+1) to see it there.
 - **Features** / **Primers** — sortable tables; double-click a row to edit it.
 - **History** — where the file came from (see [History of a file](#history-of-a-file)).
+- **Lineage** — the tree of the documents it was made from (see
+  [Where a construct came from](#where-a-construct-came-from-the-lineage-tab)).
 
 ## Enzymes
 
@@ -454,7 +463,14 @@ example "708 bp · bases 4–711 of 711" for an mCherry whose first codon is not
 feature's notes say the same; "798 bp · 3 bp inserted" says the copy here has bases the
 catalogue entry does not. A coding sequence with an insertion or deletion that breaks its
 reading frame is marked "Frameshift" and left unticked: the match can be over 99 % while the
-protein is different after the break. A record that annotates an element on its lower strand
+protein is different after the break. Indels that leave the reading frame right
+again — an insertion and a deletion that cancel each other out, or indels that add up to whole
+codons — only change the residues between them, and the amber warning says how many ("5
+residues changed"). Any such residue is enough for the row to be amber and unticked: the frame
+is right again, but the protein is not the catalogue's over that stretch, and one residue can
+be the one that matters in a construct. A stop codon inside the protein, from a
+substitution or from indels, is marked "Premature stop" with the residue where the protein
+ends, and left unticked too. A record that annotates an element on its lower strand
 is cited as `LT727488.1:complement(3997..4178)`: the element is stored the way a vector reads
 it.
 
@@ -669,6 +685,35 @@ on, so **Open "…"** shows an input exactly as it was when the step ran, even i
 changed since or was never saved. **Copy** puts the step — parameters and primers — on the
 clipboard for your notebook.
 
+The History is written into the files you save, in a comment that other programs ignore, so a
+file you open months later still knows where the construct came from.
+
+What that comment contains is worth knowing before you send the file to someone else: besides
+the steps and their parameters, it holds **a full copy of the sequence and features of every
+input** of every step, and the **name** of the file each input came from (`backbone.gb`, never
+the folders it sat in). A construct's file therefore also carries its parents' sequences, and
+is larger than the sequence alone.
+
+**File → Preferences → History in saved files** turns all of that off if you would rather save
+plain files, for sharing or for a vendor's order; the History then lasts as long as the
+document stays open. A file whose History is very large (many steps, each with a copy of a
+large plasmid) keeps the nearest copies and leaves the furthest out, and says so where a copy
+would be.
+
+## Where a construct came from (the Lineage tab)
+
+The **Lineage** tab (Ctrl+7) draws the document at the top and, under it, the documents it was
+made from, each with its size and the step it came out of, back as far as the History goes (up
+to 20 steps). Every line says which step was run on it, so a chain of clonings reads from the
+construct in front of you back to the backbone you started from.
+
+- **Open the snapshot** opens an input exactly as it was when the step ran, in a new tab.
+- Each line names the file its input came from — the file name only. Vettore does not record
+  where that file was on your computer [decided 12 December 2026], so a construct you send to a
+  colleague does not take the layout of your folders with it; the price is that the Lineage
+  cannot offer to open the file itself, only the copy kept inside the construct.
+- **Copy the lineage** copies the tree as indented lines, for a notebook or a methods section.
+
 ## Preferences (File → Preferences…)
 
 What Vettore starts from, kept between sessions:
@@ -682,6 +727,11 @@ What Vettore starts from, kept between sessions:
   or new lines) or two columns copied from a spreadsheet, enzyme and buffer; names Vettore
   does not know are pointed out. **Tools → Find Diagnostic Digest…** tries these first and
   shows their buffers. Empty by default.
+- **History in saved files** — on by default: a saved file carries the document's History and
+  its lineage in a comment other programs ignore, with a copy of the sequence and features of
+  everything each step was run on and the name of the file each one came from. Untick it to
+  save files that carry the sequence and its features only — worth doing before you send a
+  construct outside the lab.
 - **Minimum identity when detecting common features** — 95 % by default. Lower it to catch
   variants (a promoter a few bases off), raise it to 100 % to accept exact matches only.
 - **Allow Open from NCBI** — on by default. Untick it and **File → Open from NCBI…** (and its
@@ -698,7 +748,8 @@ What Vettore starts from, kept between sessions:
   choose **Open with → Choose another app**, pick Vettore and tick **Always use this app**.
 
 Every change applies at once and is saved; **Restore defaults** puts everything back (it does
-not change which program opens your files).
+not change which program opens your files), and shows the amino acids again if you had hidden
+them from **View → Translations**.
 
 ## Help menu
 
@@ -725,7 +776,7 @@ On a Mac keyboard, use ⌘ instead of Ctrl.
 
 | Views | |
 |---|---|
-| Ctrl+1 … Ctrl+6 | Map, Sequence, Enzymes, Features, Primers, History |
+| Ctrl+1 … Ctrl+7 | Map, Sequence, Enzymes, Features, Primers, History, Lineage |
 
 | Finding and selecting | |
 |---|---|
