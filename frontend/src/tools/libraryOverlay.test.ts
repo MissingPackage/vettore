@@ -44,10 +44,12 @@ describe("a tailed primer", () => {
     const tailed: BoundPrimer = {
       name: "BamF", sequence: "CGCGGATCC" + "GTAAAACGACGGCCAGT", notes: "", location: "", added: "",
       length: 26, tm: null, sites: 1,
+      // Engine output, printed from pl.find_bindings for this primer over ACGTCATTA + the M13
+      // stretch: two bases of the BamHI tail pair with the template by chance.
       bindings: [{
-        start: 100, end: 116, strand: 1, footprint: 17, tail: 9, mismatches: 0,
+        start: 109, end: 125, strand: 1, footprint: 17, tail: 9, mismatches: 0,
         template: "ACGTCATTA" + "GTAAAACGACGGCCAGT",
-        marks: "..:......" + "|".repeat(17),
+        marks: ".....::.." + "|".repeat(17),
       }],
     };
     const [a] = overlayAnnotations([tailed]);
@@ -56,7 +58,7 @@ describe("a tailed primer", () => {
     const note = (a.notes as Record<string, string[]>).note[0];
     expect(note).toContain("CGCGGATCCGTAAAACGACGGCCAGT");
     // The bases of the tail are counted in the note, not left to the word "tail".
-    expect(note).toContain("8 of the 9 nt 5′ tail do not match");
+    expect(note).toContain("7 of the 9 nt 5′ tail do not match");
   });
   it("says nothing about what matches when the binding came without an alignment", () => {
     // An older engine, or any future caller building a Binding without marks: the note must not

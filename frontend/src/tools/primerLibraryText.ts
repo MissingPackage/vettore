@@ -44,6 +44,10 @@ export interface Binding {
    * mismatch inside it, ":" a tail base that pairs by chance, "." a tail base that does not, and
    * "~" a tail base past the end of a linear sequence, with nothing to pair with. */
   marks?: string;
+  /** The annealing part stopped at a run of bases that do not match although the primer pairs on
+   * both sides of it — more changes at once than the rule takes in (a swapped codon). Those
+   * bases are counted in the tail, so without this the primer would read as a clean site. */
+  over_budget?: boolean;
 }
 
 /** One column of the alignment the dialog draws under a binding. */
@@ -85,15 +89,19 @@ export function alignmentNote(b: Binding): string {
                       : `none of the ${tail} matches the template`)
       : `${off} of the ${tail} ${off > 1 ? "do" : "does"} not match the template`);
   }
-  if (past) parts.push(`${past} nt of the tail hang past the end of the sequence`);
-  if (parts.length === 0) {
-    return b.tail ? `The ${b.tail} nt 5′ tail matches the template too.`
-                  : "Every base of the primer matches the template.";
+  if (past) {
+    parts.push(`${past} nt of the tail ${past > 1 ? "run" : "runs"} off the end of the sequence,`
+      + " with nothing to pair with");
   }
-  const why = b.tail && (off || past)
-    ? " A tail is meant not to match (a restriction site, an assembly overlap) — check it is the"
-      + " tail you intended, and not a 5′ end that was supposed to anneal."
-    : "";
+  if (parts.length === 0) return "Every base of the primer matches the template.";
+  const why = b.over_budget
+    ? " The primer pairs on both sides of what does not match, so those are changes inside it,"
+      + " not a tail: more changes at once than Vettore takes into one annealing part, which is"
+      + " why the part drawn stops short of them."
+    : off && b.tail
+      ? " A tail is meant not to match (a restriction site, an assembly overlap) — check it is"
+        + " the tail you intended, and not a 5′ end that was supposed to anneal."
+      : "";
   return `${parts.join("; ")}.${why}`;
 }
 

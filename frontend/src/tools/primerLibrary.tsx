@@ -435,7 +435,9 @@ function PrimerLibraryDialog(props: ToolProps) {
 
 /** One binding under "On <sequence>": the line, and — when something does not match — the
  * primer against the template base by base, so the user judges the 5′ end themselves instead of
- * trusting the word "tail". Mismatches inside the annealing footprint are amber. */
+ * trusting the word "tail". Amber for mismatches inside the annealing part, and for a primer
+ * that anneals on both sides of more changes than the rule takes in (a swapped codon), whose
+ * changed bases are counted in the tail. A plain tail is not amber: it is meant not to match. */
 function BindingView(props: { sequence: string; b: Binding }) {
   const b = props.b;
   const columns = alignmentColumns(props.sequence, b);
@@ -459,7 +461,8 @@ function BindingView(props: { sequence: string; b: Binding }) {
   const three = (b.strand === 1 ? b.end : b.start) + 1;
   return (
     <div className="vt-pl-binding" data-testid="pl-binding">
-      <span className={b.mismatches > 0 ? "vt-warn" : "vt-muted"} data-testid="pl-binding-text">
+      <span className={b.mismatches > 0 || b.over_budget ? "vt-warn" : "vt-muted"}
+            data-testid="pl-binding-text">
         {bindingText(b)}
       </span>
       {show && (

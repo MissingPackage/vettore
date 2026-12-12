@@ -84,6 +84,8 @@ test("add a primer, import pasted rows, and keep it in the shared file", async (
   // bases, instead of leaving the user to trust the word "tail".
   await expect(tailed.getByTestId("pl-align-note"))
     .toContainText("none of the 7 nt 5′ tail matches the template");
+  // A plain tail is not flagged: it is meant not to match, so the line stays muted.
+  await expect(tailed.getByTestId("pl-binding-text")).not.toHaveClass(/vt-warn/);
   await dialog.getByTestId("pl-row").filter({ hasText: TAILED }).first()
     .getByTestId("pl-remove").click();
   await expect(dialog.getByTestId("pl-table")).not.toContainText("TestSeqTailed");

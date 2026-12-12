@@ -157,10 +157,10 @@
 .vt-pl-base { flex: 0 0 1ch; width: 1ch; text-align: center; }
 .vt-pl-match { color: inherit; }
 .vt-pl-mismatch { color: var(--vt-warning); font-weight: var(--vt-weight-strong); }
-/* A tail base: greyed, and one that pairs with the template anyway is darker, with a dot under
-   it, so "tail" never hides which 5′ bases pair. */
-.vt-pl-tail { color: var(--vt-text-muted, #5c7080); }
-.vt-pl-tail-pair { color: var(--vt-text, #182026); opacity: 0.75; }
+/* A tail base that does not pair is faint; one that pairs with the template anyway is printed
+   like an annealing base, with a dot under it, so "tail" never hides which 5′ bases pair. */
+.vt-pl-tail { color: var(--vt-text-muted, #5c7080); opacity: 0.55; }
+.vt-pl-tail-pair { color: var(--vt-text, #182026); }
 
 .vt-pl-align-note {
   font-family: var(--vt-font, inherit);

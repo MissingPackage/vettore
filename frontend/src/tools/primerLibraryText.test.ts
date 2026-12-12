@@ -136,18 +136,32 @@ describe("alignmentColumns and alignmentNote", () => {
   it("says a whole tail that does not match in one phrase", () => {
     expect(alignmentNote({ ...tailed, marks: "........" + "|".repeat(24) }))
       .toContain("none of the 8 nt 5′ tail matches the template");
-    expect(alignmentNote({ ...tailed, footprint: 24, tail: 1, marks: "." + "|".repeat(24) }))
-      .toContain("the 1 nt 5′ tail does not match the template");
+    const oneNt = {                // engine output: a 25-mer whose 5′ base alone was changed
+      start: 20, end: 43, strand: 1, footprint: 24, tail: 1, mismatches: 0,
+      template: "C" + PRIMER, marks: "." + "|".repeat(24),
+    };
+    expect(alignmentNote(oneNt)).toContain("the 1 nt 5′ tail does not match the template");
+  });
+  it("says a run of changes the primer anneals around is not a tail", () => {
+    // A swapped codon: three bases at once, more than the rule takes into the annealing part,
+    // so they are counted in the tail — the note must not leave them looking like a tail.
+    const codon = {
+      start: 33, end: 55, strand: 1, footprint: 23, tail: 12, mismatches: 0, over_budget: true,
+      template: "ACGTTGCACCTAGACTTGACGGTTCAGCTACCGTA",
+      marks: ":::::::::..." + "|".repeat(23),
+    };
+    const note = alignmentNote(codon);
+    expect(note).toContain("3 of the 12 nt 5′ tail do not match");
+    expect(note).toContain("changes inside it, not a tail");
+    expect(note).not.toContain("a restriction site");
   });
   it("tells a tail that hangs past the end of the sequence from one that does not match", () => {
     const note = alignmentNote(pastTheEnd);
-    expect(note).toContain("8 nt of the tail hang past the end of the sequence");
+    expect(note).toContain("8 nt of the tail run off the end of the sequence");
     expect(note).not.toContain("do not match");
   });
   it("says so plainly when every base matches", () => {
     expect(alignmentNote(exact)).toBe("Every base of the primer matches the template.");
-    expect(alignmentNote({ ...tailed, marks: ":".repeat(8) + "|".repeat(24) }))
-      .toBe("The 8 nt 5′ tail matches the template too.");
   });
   it("says nothing at all when the engine sent no marks to count", () => {
     expect(alignmentNote({ ...tailed, marks: undefined })).toBe("");

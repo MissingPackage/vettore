@@ -31,23 +31,38 @@ sequencing primers). A primer primes where its 3′ end anneals:
   the footprint is flagged.
 
 The flank rule is why the label is cautious: with the anchor matching, a tail of unrelated bases
-matches the template here and there by chance, and a rule that only required one matching base
-5′ of a mismatch read 44 % of plain tailed primers as "annealing with mismatches". This rule
-brings that to 3 % (20,000 draws per tail length, measured on tails of 5, 8 and 12 nt) while
-reporting every real mismatch the old rule found, and the adjacent pair of a site-directed
-mutagenesis primer as well. The rule is over runs, not single bases, for that reason: a rule
-that asked for matching bases 5′ of each base on its own read the two changed bases of a
-QuikChange primer as the start of the tail, every time.
+matches the template here and there by chance, and taking those chance matches for annealing
+labels a plain tailed primer as mismatched. One metric throughout, measured over 20,000 draws
+per cell: the share of primers reported with at least one mismatch, where the primer is a 20 nt
+body matching the template exactly behind an unrelated tail of 5, 8 or 12 nt, so every mismatch
+reported is invented.
 
-What it still gives up, and the alignment shows base by base either way:
+- the rule Vettore shipped first, which took any matching base within the mismatch budget as a
+  reason to keep going: 44 % (19 % for a 2 nt tail, 37 % for 3 nt: a short tail has fewer
+  chances to pair);
+- requiring the single base 5′ of each non-matching base to match: 25 %;
+- this rule: 3 % (0 % for a tail of 2 or 3 nt, 1 % for 4 nt).
 
-- two real mismatches closer together than ``MISMATCH_FLANK`` are reported as tail, not as
-  mismatches (about a quarter of two-mismatch primers);
-- a base that does not match among the primer's first ``MISMATCH_FLANK`` starts the tail there,
-  because there is not enough primer 5′ of it to tell a mismatch from the end of a tail. The
-  other way round — clamping the flank to what the primer has — invents mismatches on a fifth
-  of all primers carrying a 5′ extension of two to four bases, which is the very thing this
-  rule exists to stop.
+The flank is asked of a whole run of non-matching bases, not of each base on its own, because
+per base it read the two changed bases of a QuikChange primer as the start of the tail every
+time: the base 5′ of each change is the other change.
+
+What it gives up against that first rule, on the same 20,000 draws (a 30 nt primer, no tail, the
+real mismatches placed in the 15 bases 5′ of the anchor), and the alignment shows base by base
+either way:
+
+- one real mismatch anywhere in the body: reported in 86 % of draws, against all of them. The
+  14 % are the mismatches among the primer's first ``MISMATCH_FLANK`` bases, which are read as
+  tail: none of those is reported. Clamping the flank to what the primer has would keep them, at
+  the price of inventing mismatches on a fifth of all primers carrying a 5′ extension of two to
+  four bases — the very thing this rule exists to stop;
+- two real mismatches in the body, both reported: 51 % of draws, against all of them. The rest
+  are pairs closer together than ``MISMATCH_FLANK``, read as tail. Adjacent pairs are reported,
+  which is what the run makes possible;
+- a run longer than ``MAX_MISMATCHES`` — a codon swapped for another, three bases at once — is
+  read as tail, as it was before. The footprint stops at the run even though the primer anneals
+  5′ of it, so ``over_budget`` says that happened and the dialog flags the binding: without it
+  the primer would read as a clean site with a long tail.
 
 IUPAC codes in a primer (a degenerate primer: N, R, Y...) match every base they stand for; an
 ambiguous base in the template matches only a primer base that covers it. Primers shorter than
@@ -84,8 +99,9 @@ ANCHOR = 15
 #: Mismatches allowed in the annealing footprint 5′ of the anchor.
 MAX_MISMATCHES = 2
 #: Matching bases that must lie 5′ of a run of non-matching bases for the run to count as
-#: mismatches rather than as the start of the tail. Where the primer's own 5′ end comes first,
-#: every base down to it must match instead.
+#: mismatches rather than as the start of the tail. A run that reaches within MISMATCH_FLANK of
+#: the primer's own 5′ end starts the tail instead: there is not enough primer 5′ of it to tell
+#: a mismatch from the end of a tail.
 MISMATCH_FLANK = 3
 #: Shorter primers are not searched: a 10-mer matches a plasmid by chance many times.
 MIN_LENGTH = ANCHOR
@@ -817,6 +833,10 @@ class Binding:
     overlapping itself, with its 3′ end at that many positions (it would prime a ladder).
     ``template`` holds the template bases the whole primer lies over, read 5′→3′ along the
     primer (so the tail's bases too, and ``-`` past the end of a linear sequence), and
+    ``over_budget``: the footprint stopped at a run of non-matching bases that matching bases
+    flank on both sides — the primer anneals 5′ of it too — because the run is longer than
+    ``MAX_MISMATCHES`` (a swapped codon). Those bases are in the tail, and without this flag the
+    primer would read as a clean site with a long tail.
     ``marks`` one character per base for the dialog's alignment: ``|`` a base that pairs inside
     the footprint, ``x`` a mismatch inside it, ``:`` a tail base that happens to pair, ``.`` one
     that does not and ``~`` one past the end of a linear sequence, with nothing to pair with.
@@ -831,6 +851,7 @@ class Binding:
     positions: int = 1
     template: str = ""
     marks: str = ""
+    over_budget: bool = False
 
     @property
     def three_prime(self) -> int:
@@ -845,7 +866,7 @@ class Binding:
         return {"start": self.start, "end": self.end, "strand": self.strand,
                 "footprint": self.footprint, "tail": self.tail, "mismatches": self.mismatches,
                 "positions": self.positions, "template": self.template,
-                "marks": self.marks}
+                "marks": self.marks, "over_budget": self.over_budget}
 
 
 def _rc(seq: str) -> str:
@@ -861,7 +882,8 @@ def _pairs(primer_base: str, template_base: str | None) -> bool:
     return all(b in allowed for b in _CODES.get(template_base, "?"))
 
 
-def _anneal(primer: str, window: list[str | None]) -> tuple[int, int] | None:
+def _anneal(primer: str,
+            window: list[str | None]) -> tuple[int, int, list[bool], bool] | None:
     """Score a primer 3′-flush against ``window`` (the template bases it would pair with, in
     primer orientation; None past the end of a linear sequence). Returns (footprint,
     mismatches, match), or None when the 3′ anchor does not pair. One pass from the anchor
@@ -869,12 +891,13 @@ def _anneal(primer: str, window: list[str | None]) -> tuple[int, int] | None:
     bases only when the MISMATCH_FLANK bases 5′ of the run match, and the run fits in
     MAX_MISMATCHES; a run within MISMATCH_FLANK of the primer's own 5′ end therefore always
     starts the tail. It always ends on a match; the rest is tail. ``match`` is which bases
-    pair, for the alignment."""
+    pair, for the alignment, and ``over_budget`` that the footprint stopped at a flanked run
+    only because the run was longer than MAX_MISMATCHES."""
     body_end = len(primer) - ANCHOR
     match = [_pairs(p, t) for p, t in zip(primer, window, strict=True)]
     if not all(match[body_end:]):
         return None
-    start, best_mismatches, mismatches = body_end, 0, 0
+    start, best_mismatches, mismatches, over_budget = body_end, 0, 0, False
     i = body_end - 1
     while i >= 0:
         if match[i]:
@@ -885,12 +908,14 @@ def _anneal(primer: str, window: list[str | None]) -> tuple[int, int] | None:
         while run >= 0 and not match[run]:
             run -= 1
         flank = range(run - MISMATCH_FLANK + 1, run + 1)
-        if (flank.start < 0 or mismatches + (i - run) > MAX_MISMATCHES
-                or not all(match[j] for j in flank)):
+        if flank.start < 0 or not all(match[j] for j in flank):
             break                                    # the tail begins at the run, not mismatches
+        if mismatches + (i - run) > MAX_MISMATCHES:
+            over_budget = True                       # it anneals 5′ of the run: say so
+            break
         mismatches += i - run
         i = run
-    return len(primer) - start, best_mismatches, match
+    return len(primer) - start, best_mismatches, match, over_budget
 
 
 def _alignment(window: list[str | None], footprint: int,
@@ -940,11 +965,12 @@ def _candidates(primer: str, top: str, n: int, circular: bool) -> list[tuple[int
         window = [base(three - length + 1 + k) for k in range(length)]
         if (scored := _anneal(primer, window)) is None:
             continue
-        footprint, mism, match = scored
+        footprint, mism, match, over = scored
         shown, marks = _alignment(window, footprint, match)
         found.append((three - footprint + 1, Binding((three - footprint + 1) % n, three % n, 1,
                                                      footprint, length - footprint, mism,
-                                                     template=shown, marks=marks)))
+                                                     template=shown, marks=marks,
+                                                     over_budget=over)))
     # Reverse: the reverse complement of the anchor lies on the top strand, the primer's 3′ end
     # at its low end; the primer pairs with the bases above it, read right to left.
     complement = {"A": "T", "C": "G", "G": "C", "T": "A"}
@@ -957,15 +983,19 @@ def _candidates(primer: str, top: str, n: int, circular: bool) -> list[tuple[int
                           complement.get(t) or _rc(t))
         if (scored := _anneal(primer, window)) is None:
             continue
-        footprint, mism, match = scored
+        footprint, mism, match, over = scored
         shown, marks = _alignment(window, footprint, match)
         found.append((three, Binding(three % n, (three + footprint - 1) % n, -1, footprint,
-                                     length - footprint, mism, template=shown, marks=marks)))
+                                     length - footprint, mism, template=shown, marks=marks,
+                                     over_budget=over)))
     return found
 
 
 def _better(a: Binding, b: Binding) -> Binding:
-    return min(a, b, key=lambda x: (x.mismatches, -x.footprint, x.start))
+    """Of two overlapping hits of one primer, the one that anneals more strongly: the most bases
+    that pair (footprint less its mismatches), then the fewest mismatches. Counting mismatches
+    first would prefer 15 bases that all pair over 22 with one that does not."""
+    return min(a, b, key=lambda x: (x.mismatches - x.footprint, x.mismatches, x.start))
 
 
 def find_bindings(primer: str, sequence: str, circular: bool) -> list[Binding]:

@@ -144,6 +144,31 @@ def test_the_binding_carries_the_template_bases_for_the_alignment():
     assert m.template == templ                         # the mismatching base is in there
 
 
+def test_a_swapped_codon_is_flagged_instead_of_passing_as_a_tail():
+    # Three bases changed at once is more than MAX_MISMATCHES, so they go into the tail — but the
+    # primer pairs on both sides of them, which is not what a tail is. over_budget says so, and
+    # the dialog flags the binding instead of showing a clean site with a long tail.
+    primer = "ACGTTGCAC" + "GCT" + "GACTTGACGGTTCAGCTACCGTA"
+    wild = "ACGTTGCAC" + "CTA" + "GACTTGACGGTTCAGCTACCGTA"
+    seq = linear("T" * 21, wild, "G" * 11)
+    [b] = pl.find_bindings(primer, seq, circular=False)
+    assert b.mismatches == 0 and b.tail == 12 and b.over_budget
+    assert b.marks[:12] == ":" * 9 + "..."     # it pairs 5' of the three changed bases
+    # A plain tail is not flagged: nothing pairs 5' of it.
+    plain = "GGCGCGCC" + wild[8:]
+    [t] = pl.find_bindings(plain, seq, circular=False)
+    assert t.tail and not t.over_budget and t.mismatches == 0
+
+
+def test_of_two_overlapping_hits_the_one_that_anneals_more_strongly_is_kept():
+    # A primer inside a tandem repeat fits twice, overlapping: 15 bases that all pair, or 22 with
+    # one that does not. The second anneals more strongly, so it is the one reported.
+    seq = "AAAACCCCGGTGTTCGCTCTTGTTCGCTCTGTTCGCTCTGTTCGTTTTGGGGCCCC"
+    primer = "TGTTCGCTCTCTTCGATCTGTTCGCTCTGTTCG"
+    [b] = pl.find_bindings(primer, seq, circular=False)
+    assert b.footprint == 22 and b.mismatches == 1 and b.positions == 2
+
+
 def test_the_marks_say_which_bases_pair_and_which_do_not():
     # One mark per primer base: "|" pairs inside the footprint, "x" a mismatch inside it,
     # ":" a tail base that pairs by chance and "." one that does not.
