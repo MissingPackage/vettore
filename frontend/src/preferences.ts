@@ -25,6 +25,9 @@ export interface Preferences {
   /** File → Open from NCBI… is in the menu: the one thing in Vettore that uses the internet,
    * and only when the user asks. On by default; turning it off hides the menu item. */
   allowNcbi: boolean;
+  /** Draw the lab-library primers that bind the open document on its map (Primers → Show
+   * Library Primers). Off by default; remembered between sessions. */
+  showLibraryPrimers: boolean;
   /** Saved files keep the document's History, so its lineage survives the file (S6.1). */
   saveHistory: boolean;
   /** View → Translations: amino acids drawn under the DNA. Kept from the last time the user
@@ -53,6 +56,7 @@ const DEFAULTS: Preferences = {
   myEnzymes: [],
   enzymeBuffers: {},
   allowNcbi: true,
+  showLibraryPrimers: false,
   saveHistory: true,
   showTranslations: true,
   showCdsFeatureTranslations: true,
@@ -71,6 +75,7 @@ function clean(stored: Partial<Preferences>): Preferences {
   prefs.myEnzymes = knownEnzymes(prefs.myEnzymes);
   prefs.enzymeBuffers = cleanBuffers(prefs.enzymeBuffers);
   if (typeof prefs.allowNcbi !== "boolean") prefs.allowNcbi = DEFAULTS.allowNcbi;
+  prefs.showLibraryPrimers = !!prefs.showLibraryPrimers;
   if (typeof prefs.showTranslations !== "boolean") prefs.showTranslations = DEFAULTS.showTranslations;
   if (typeof prefs.showCdsFeatureTranslations !== "boolean") {
     prefs.showCdsFeatureTranslations = DEFAULTS.showCdsFeatureTranslations;

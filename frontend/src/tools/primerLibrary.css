@@ -1,0 +1,197 @@
+.vt-primer-library {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 78vh;
+}
+
+.vt-pl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vt-pl-head-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vt-pl-intro {
+  margin: 0 0 4px;
+}
+
+.vt-pl-file {
+  margin: 0;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.vt-pl-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vt-pl-toolbar .bp3-input {
+  width: 260px;
+}
+
+.vt-pl-spacer {
+  flex: 1;
+}
+
+.vt-pl-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--vt-border, rgba(16, 22, 26, 0.15));
+  border-radius: 3px;
+  flex: 1;
+  min-height: 160px;
+}
+
+.vt-pl-table {
+  width: 100%;
+}
+
+.vt-pl-table th {
+  position: sticky;
+  top: 0;
+  background: var(--vt-surface, #fff);
+  z-index: 1;
+}
+
+.vt-pl-seq {
+  font-family: var(--vt-mono, monospace);
+  letter-spacing: 0.3px;
+  word-break: break-all;
+  max-width: 320px;
+}
+
+.vt-pl-edit {
+  width: 100%;
+  min-width: 90px;
+  resize: vertical;
+  height: auto;
+  line-height: 18px;
+}
+
+.vt-pl-rowactions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.vt-pl-add {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vt-pl-add-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.vt-pl-add-row .bp3-input {
+  width: 150px;
+}
+
+.vt-pl-add-seq {
+  flex: 1;
+  min-width: 200px;
+  font-family: var(--vt-mono, monospace);
+}
+
+.vt-pl-bound {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--vt-border, rgba(16, 22, 26, 0.12));
+  padding-top: 8px;
+}
+
+.vt-pl-bound-list {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 200px;
+  overflow: auto;
+}
+
+/* The primer against the template, base by base, under a binding that does not match fully. */
+.vt-pl-binding {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px;
+}
+
+.vt-pl-align {
+  font-family: var(--vt-mono, monospace);
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-x: auto;
+}
+
+.vt-pl-align-row {
+  display: flex;
+  white-space: pre;
+}
+
+/* A fixed width, not a minimum: the three rows' labels must take exactly the same room, or the
+   bases below them stop lining up — which is the whole point of the display. */
+.vt-pl-align-label {
+  color: var(--vt-text-muted, #5c7080);
+  flex: 0 0 72px;
+  width: 72px;
+  overflow: hidden;
+  padding-right: 4px;
+  text-align: right;
+  font-family: var(--vt-font, inherit);
+  font-size: 10px;
+}
+
+.vt-pl-align-row > .vt-pl-align-label:last-child { text-align: left; padding-left: 4px; }
+
+.vt-pl-base { flex: 0 0 1ch; width: 1ch; text-align: center; }
+.vt-pl-match { color: inherit; }
+.vt-pl-mismatch { color: var(--vt-warning); font-weight: var(--vt-weight-strong); }
+/* A tail base that does not pair is faint; one that pairs with the template anyway is printed
+   like an annealing base, with a dot under it, so "tail" never hides which 5′ bases pair. */
+.vt-pl-tail { color: var(--vt-text-muted, #5c7080); opacity: 0.55; }
+.vt-pl-tail-pair { color: var(--vt-text, #182026); }
+
+.vt-pl-align-note {
+  font-family: var(--vt-font, inherit);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.vt-pl-bound-list li {
+  margin: 2px 0;
+}
+
+.vt-pl-import-text {
+  font-family: var(--vt-mono, monospace);
+  white-space: pre;
+}
+
+.vt-pl-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.vt-pl-footer-note {
+  flex: 1;
+  align-self: center;
+  font-size: 12px;
+}
+
+.vt-pl-discard-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
