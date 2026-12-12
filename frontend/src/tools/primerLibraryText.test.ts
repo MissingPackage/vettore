@@ -92,31 +92,66 @@ describe("bindingText", () => {
 });
 
 describe("alignmentColumns and alignmentNote", () => {
-  const b = {
-    start: 0, end: 23, strand: 1, footprint: 21, tail: 3, mismatches: 1,
-    template: "GCCCTCGAATGACCTGATTAACGT",
-    marks: ":..|||||x|||||||||||||||",
+  // Every fixture here is an engine output, printed from pl.find_bindings, so the marks really
+  // follow the binding rule instead of a reviewer's idea of it.
+  const PRIMER = "GCATTCGAATGACCTGATTAACGT";
+  const TAILED = "GGCGCGCC" + PRIMER;
+  const exact = {
+    start: 20, end: 43, strand: 1, footprint: 24, tail: 0, mismatches: 0,
+    template: PRIMER, marks: "|".repeat(24),
   };
+  const tailed = {               // the AscI tail over TTTTTGTT: one of its bases pairs anyway
+    start: 16, end: 39, strand: 1, footprint: 24, tail: 8, mismatches: 0,
+    template: "TTTTTGTT" + PRIMER, marks: ".....:.." + "|".repeat(24),
+  };
+  const mismatched = {           // a tail, and one real mismatch inside the footprint
+    start: 19, end: 43, strand: 1, footprint: 25, tail: 7, mismatches: 1,
+    template: "TTTTACACGCATACGAATGACCTGATTAACGT",
+    marks: ".......|||||x|||||||||||||||||||",
+  };
+  const pastTheEnd = {           // the tail hangs off the start of a linear sequence
+    start: 0, end: 23, strand: 1, footprint: 24, tail: 8, mismatches: 0,
+    template: "--------" + PRIMER, marks: "~~~~~~~~" + "|".repeat(24),
+  };
+
   it("lines the primer up against the template, one column per base", () => {
-    const cols = alignmentColumns("GCATTCGAATGACCTGATTAACGT", b);
-    expect(cols).toHaveLength(24);
-    expect(cols[0]).toEqual({ primer: "G", template: "G", mark: ":" });
-    expect(cols[1]).toEqual({ primer: "C", template: "C", mark: "." });
-    expect(cols[8].mark).toBe("x");
+    const cols = alignmentColumns(TAILED, tailed);
+    expect(cols).toHaveLength(32);
+    expect(cols[0]).toEqual({ primer: "G", template: "T", mark: "." });
+    expect(cols[5]).toEqual({ primer: "G", template: "G", mark: ":" });   // pairs, still tail
+    expect(cols[8]).toEqual({ primer: "G", template: "G", mark: "|" });   // the footprint
+    expect(cols.map((c) => c.primer).join("")).toBe(TAILED);
   });
   it("leaves the alignment out when the engine sent none, or it does not fit the primer", () => {
-    expect(alignmentColumns("ACGTACGTACGTACGTACGT", { ...b, template: undefined, marks: undefined }))
+    expect(alignmentColumns(TAILED, { ...tailed, template: undefined, marks: undefined }))
       .toEqual([]);
-    expect(alignmentColumns("ACGT", b)).toEqual([]);
+    expect(alignmentColumns("ACGTACGTACGTACGTACGT", tailed)).toEqual([]);
   });
-  it("counts what does not match, inside the footprint and in the tail", () => {
-    const note = alignmentNote(b);
-    expect(note).toContain("1 base inside the annealing footprint does not match");
-    expect(note).toContain("2 of the 3 nt 5′ tail do not match");
+  it("counts what does not match, inside the annealing part and in the tail", () => {
+    expect(alignmentNote(mismatched))
+      .toContain("1 base inside the annealing part does not match the template");
+    expect(alignmentNote(mismatched)).toContain("none of the 7 nt 5′ tail matches");
+    expect(alignmentNote(tailed)).toContain("7 of the 8 nt 5′ tail do not match");
+  });
+  it("says a whole tail that does not match in one phrase", () => {
+    expect(alignmentNote({ ...tailed, marks: "........" + "|".repeat(24) }))
+      .toContain("none of the 8 nt 5′ tail matches the template");
+    expect(alignmentNote({ ...tailed, footprint: 24, tail: 1, marks: "." + "|".repeat(24) }))
+      .toContain("the 1 nt 5′ tail does not match the template");
+  });
+  it("tells a tail that hangs past the end of the sequence from one that does not match", () => {
+    const note = alignmentNote(pastTheEnd);
+    expect(note).toContain("8 nt of the tail hang past the end of the sequence");
+    expect(note).not.toContain("do not match");
   });
   it("says so plainly when every base matches", () => {
-    const note = alignmentNote({ ...b, tail: 0, mismatches: 0, marks: "|".repeat(24) });
-    expect(note).toBe("Every base of the primer matches the template.");
+    expect(alignmentNote(exact)).toBe("Every base of the primer matches the template.");
+    expect(alignmentNote({ ...tailed, marks: ":".repeat(8) + "|".repeat(24) }))
+      .toBe("The 8 nt 5′ tail matches the template too.");
+  });
+  it("says nothing at all when the engine sent no marks to count", () => {
+    expect(alignmentNote({ ...tailed, marks: undefined })).toBe("");
+    expect(alignmentNote({ ...tailed, marks: "||" })).toBe("");
   });
 });
 

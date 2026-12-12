@@ -82,7 +82,8 @@ test("add a primer, import pasted rows, and keep it in the shared file", async (
   // The last base of the AscI site pairs with the template's C there by chance, so the
   // footprint takes that one base and the tail is 7 — the point of the note: it counts the
   // bases, instead of leaving the user to trust the word "tail".
-  await expect(tailed.getByTestId("pl-align-note")).toContainText("7 of the 7 nt 5′ tail do not match");
+  await expect(tailed.getByTestId("pl-align-note"))
+    .toContainText("none of the 7 nt 5′ tail matches the template");
   await dialog.getByTestId("pl-row").filter({ hasText: TAILED }).first()
     .getByTestId("pl-remove").click();
   await expect(dialog.getByTestId("pl-table")).not.toContainText("TestSeqTailed");

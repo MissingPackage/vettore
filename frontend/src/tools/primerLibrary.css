@@ -139,19 +139,28 @@
   white-space: pre;
 }
 
+/* A fixed width, not a minimum: the three rows' labels must take exactly the same room, or the
+   bases below them stop lining up — which is the whole point of the display. */
 .vt-pl-align-label {
   color: var(--vt-text-muted, #5c7080);
-  min-width: 56px;
+  flex: 0 0 72px;
+  width: 72px;
+  overflow: hidden;
   padding-right: 4px;
   text-align: right;
   font-family: var(--vt-font, inherit);
   font-size: 10px;
 }
 
-.vt-pl-base { width: 1ch; }
+.vt-pl-align-row > .vt-pl-align-label:last-child { text-align: left; padding-left: 4px; }
+
+.vt-pl-base { flex: 0 0 1ch; width: 1ch; text-align: center; }
 .vt-pl-match { color: inherit; }
 .vt-pl-mismatch { color: var(--vt-warning); font-weight: var(--vt-weight-strong); }
+/* A tail base: greyed, and one that pairs with the template anyway is darker, with a dot under
+   it, so "tail" never hides which 5′ bases pair. */
 .vt-pl-tail { color: var(--vt-text-muted, #5c7080); }
+.vt-pl-tail-pair { color: var(--vt-text, #182026); opacity: 0.75; }
 
 .vt-pl-align-note {
   font-family: var(--vt-font, inherit);

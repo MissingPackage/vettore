@@ -44,12 +44,31 @@ describe("a tailed primer", () => {
     const tailed: BoundPrimer = {
       name: "BamF", sequence: "CGCGGATCC" + "GTAAAACGACGGCCAGT", notes: "", location: "", added: "",
       length: 26, tm: null, sites: 1,
-      bindings: [{ start: 100, end: 116, strand: 1, footprint: 17, tail: 9, mismatches: 0 }],
+      bindings: [{
+        start: 100, end: 116, strand: 1, footprint: 17, tail: 9, mismatches: 0,
+        template: "ACGTCATTA" + "GTAAAACGACGGCCAGT",
+        marks: "..:......" + "|".repeat(17),
+      }],
     };
     const [a] = overlayAnnotations([tailed]);
     expect(a.bases).toBe("GTAAAACGACGGCCAGT");
     expect(a.bases!.length).toBe(a.end - a.start + 1);
-    expect((a.notes as Record<string, string[]>).note[0]).toContain("CGCGGATCCGTAAAACGACGGCCAGT");
+    const note = (a.notes as Record<string, string[]>).note[0];
+    expect(note).toContain("CGCGGATCCGTAAAACGACGGCCAGT");
+    // The bases of the tail are counted in the note, not left to the word "tail".
+    expect(note).toContain("8 of the 9 nt 5′ tail do not match");
+  });
+  it("says nothing about what matches when the binding came without an alignment", () => {
+    // An older engine, or any future caller building a Binding without marks: the note must not
+    // claim every base matches, which it cannot know.
+    const tailed: BoundPrimer = {
+      name: "BamF", sequence: "CGCGGATCC" + "GTAAAACGACGGCCAGT", notes: "", location: "", added: "",
+      length: 26, tm: null, sites: 1,
+      bindings: [{ start: 100, end: 116, strand: 1, footprint: 17, tail: 9, mismatches: 0 }],
+    };
+    const note = (overlayAnnotations([tailed])[0].notes as Record<string, string[]>).note[0];
+    expect(note).not.toContain("match");
+    expect(note).toContain("9 nt 5′ tail");
   });
 });
 

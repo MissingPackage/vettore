@@ -57,9 +57,10 @@ def test_a_5_prime_tail_does_not_count_against_the_binding():
 
 
 def test_up_to_two_mismatches_inside_the_footprint_still_bind():
-    # Two interior mismatches (positions 3 and 6, both 5' of the anchor); the 5' end still
-    # matches, so the whole primer anneals with two mismatches counted.
-    templ = "GCAATCAAA" + "TGACCTGATTAACGT"           # PRIMER with positions 3 and 6 changed
+    # Two interior mismatches (positions 3 and 7, both 5' of the anchor), each with three
+    # matching bases 5' of it; the 5' end still matches, so the whole primer anneals with two
+    # mismatches counted.
+    templ = "GCAATCGAT" + "TGACCTGATTAACGT"           # PRIMER with positions 3 and 7 changed
     assert templ[-15:] == PRIMER[-15:]
     assert sum(a != b for a, b in zip(PRIMER, templ)) == 2
     assert templ[0] == PRIMER[0]                     # the 5' base matches
@@ -91,25 +92,43 @@ def test_a_tail_that_matches_here_and_there_by_chance_is_still_a_tail():
     assert b.mismatches == 0 and b.tail == 3 and b.footprint == len(PRIMER) - 3
 
 
-def test_a_mismatch_one_base_from_the_5_prime_end_is_still_a_mismatch():
-    # Nothing more lies 5' of it than the primer's own first base: the flank is what there is.
+def test_a_base_that_does_not_match_among_the_first_three_starts_the_tail():
+    # There is not enough primer 5' of it to tell a mismatch from the end of a tail, so the
+    # cautious reading wins and the alignment shows the two bases either way. Clamping the flank
+    # to what the primer has instead would invent mismatches on a fifth of all primers carrying
+    # a 5' extension of two to four bases.
     templ = PRIMER[0] + ("A" if PRIMER[1] != "A" else "C") + PRIMER[2:]
     seq = linear("GGGGGGGG", templ, "AAAAAAAA")
     [b] = pl.find_bindings(PRIMER, seq, circular=False)
-    assert b.mismatches == 1 and b.tail == 0 and b.footprint == len(PRIMER)
+    assert b.mismatches == 0 and b.tail == 2 and b.footprint == len(PRIMER) - 2
+    assert b.marks.startswith(":.")        # the first base pairs, the second does not
 
 
-def test_two_mismatches_one_matching_base_apart_are_read_as_tail():
-    # The documented cost of the cautious label: two real mismatches with a single matching base
-    # between them are reported as tail, which shortens the footprint. The alignment in the
-    # dialog still shows those bases against the template.
+def test_two_mismatches_closer_together_than_the_flank_are_read_as_tail():
+    # The documented cost of the cautious label: two real mismatches with fewer than
+    # MISMATCH_FLANK matching bases between them are reported as tail, which shortens the
+    # footprint. The alignment in the dialog still shows those bases against the template.
     templ = list(PRIMER)
-    for i in (2, 4):
+    for i in (3, 5):
         templ[i] = "A" if PRIMER[i] != "A" else "C"
     templ = "".join(templ)
     seq = linear("GGGGGGGG", templ, "AAAAAAAA")
     [b] = pl.find_bindings(PRIMER, seq, circular=False)
-    assert b.mismatches == 0 and b.tail == 5 and b.footprint == len(PRIMER) - 5
+    assert b.mismatches == 0 and b.tail == 6 and b.footprint == len(PRIMER) - 6
+    assert b.marks[:6] == ":::.:."     # both changed bases are there to see
+
+
+def test_the_two_adjacent_mismatches_of_a_mutagenesis_primer_are_reported():
+    # A site-directed mutagenesis primer changes two bases next to each other and anneals on
+    # both sides of them. Asking for matching bases 5' of each base on its own read those two as
+    # the start of a tail every time, so the rule is over runs: the run is flanked, so it counts.
+    primer = "ACGTTGCACAAAGGACTTGACGGTTCAGCTACCGTA"
+    wild = "ACGTTGCACCTAGGACTTGACGGTTCAGCTACCGTA"     # the two changed bases, 9 nt from the 5' end
+    assert sum(a != b for a, b in zip(primer, wild)) == 2
+    seq = linear("TTTTTTTTTTTTTTTTTTTTT", wild, "GGGGGGGGGGG")
+    [b] = pl.find_bindings(primer, seq, circular=False)
+    assert b.mismatches == 2 and b.tail == 0 and b.footprint == len(primer)
+    assert b.marks == "|" * 9 + "xx" + "|" * 25        # drawn over the whole primer, in amber
 
 
 def test_the_binding_carries_the_template_bases_for_the_alignment():
@@ -133,18 +152,19 @@ def test_the_marks_say_which_bases_pair_and_which_do_not():
     [b] = pl.find_bindings(PRIMER, seq, circular=False)
     assert b.tail == 3
     assert b.marks == ":.." + "|" * (len(PRIMER) - 3)      # the chance match, then the body
-    templ = PRIMER[0] + ("A" if PRIMER[1] != "A" else "C") + PRIMER[2:]
+    templ = PRIMER[:4] + ("A" if PRIMER[4] != "A" else "C") + PRIMER[5:]
     [m] = pl.find_bindings(PRIMER, linear("GGGGGGGG", templ, "AAAAAAAA"), circular=False)
-    assert m.marks == "|x" + "|" * (len(PRIMER) - 2) and m.mismatches == 1
+    assert m.marks == "||||x" + "|" * (len(PRIMER) - 5) and m.mismatches == 1
     assert len(m.marks) == len(m.template) == len(PRIMER)
 
 
 def test_the_template_runs_out_past_the_end_of_a_linear_sequence():
-    # A tail hanging off the start of a linear template: those bases pair with nothing.
+    # A tail hanging off the start of a linear template: those bases have nothing to pair with,
+    # which the marks say with "~" rather than calling them bases that do not match.
     tailed = "TTTTT" + PRIMER
     [b] = pl.find_bindings(tailed, linear("", PRIMER, "ACACAC"), circular=False)
     assert b.tail == 5 and b.template == "-----" + PRIMER
-    assert b.marks == "....." + "|" * len(PRIMER)
+    assert b.marks == "~~~~~" + "|" * len(PRIMER)     # nothing there to pair with
 
 
 def test_a_changed_anchor_base_means_no_binding():

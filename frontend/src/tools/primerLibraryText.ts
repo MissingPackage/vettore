@@ -41,7 +41,8 @@ export interface Binding {
    * a linear sequence): the same sense as the primer, so the two read base against base. */
   template?: string;
   /** One mark per primer base, from the engine: "|" pairs inside the annealing footprint, "x" a
-   * mismatch inside it, ":" a tail base that pairs by chance, "." a tail base that does not. */
+   * mismatch inside it, ":" a tail base that pairs by chance, "." a tail base that does not, and
+   * "~" a tail base past the end of a linear sequence, with nothing to pair with. */
   marks?: string;
 }
 
@@ -65,20 +66,35 @@ export function alignmentColumns(sequence: string, b: Binding): AlignColumn[] {
 }
 
 /** The line under the alignment: every base that does not match, counted, so a 5′ end the user
- * meant to match is never hidden behind the word "tail". */
+ * meant to match is never hidden behind the word "tail". Empty when the engine sent no
+ * alignment to count — then the dialog says nothing rather than something untrue. */
 export function alignmentNote(b: Binding): string {
-  const off = [...(b.marks ?? "")].filter((m) => m === ".").length;
+  const marks = b.marks ?? "";
+  if (marks.length !== b.footprint + b.tail) return "";
+  const off = [...marks].filter((m) => m === ".").length;
+  const past = [...marks].filter((m) => m === "~").length;
   const parts: string[] = [];
   if (b.mismatches) {
-    parts.push(`${b.mismatches} base${b.mismatches > 1 ? "s" : ""} inside the annealing footprint `
-      + `do${b.mismatches > 1 ? "" : "es"} not match`);
+    parts.push(`${b.mismatches} base${b.mismatches > 1 ? "s" : ""} inside the annealing part `
+      + `${b.mismatches > 1 ? "do" : "does"} not match the template`);
   }
   if (off) {
-    parts.push(`${off} of the ${b.tail} nt 5′ tail do${off > 1 ? "" : "es"} not match — a tail is `
-      + `meant not to (a restriction site, an overlap), so check it is the tail you intended`);
+    const tail = `${b.tail} nt 5′ tail`;
+    parts.push(off === b.tail
+      ? (b.tail === 1 ? "the 1 nt 5′ tail does not match the template"
+                      : `none of the ${tail} matches the template`)
+      : `${off} of the ${tail} ${off > 1 ? "do" : "does"} not match the template`);
   }
-  return parts.length === 0 ? "Every base of the primer matches the template."
-                            : `${parts.join("; ")}.`;
+  if (past) parts.push(`${past} nt of the tail hang past the end of the sequence`);
+  if (parts.length === 0) {
+    return b.tail ? `The ${b.tail} nt 5′ tail matches the template too.`
+                  : "Every base of the primer matches the template.";
+  }
+  const why = b.tail && (off || past)
+    ? " A tail is meant not to match (a restriction site, an assembly overlap) — check it is the"
+      + " tail you intended, and not a 5′ end that was supposed to anneal."
+    : "";
+  return `${parts.join("; ")}.${why}`;
 }
 
 /** A library primer together with where it binds the open document. */

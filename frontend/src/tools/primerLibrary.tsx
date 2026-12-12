@@ -439,12 +439,24 @@ function PrimerLibraryDialog(props: ToolProps) {
 function BindingView(props: { sequence: string; b: Binding }) {
   const b = props.b;
   const columns = alignmentColumns(props.sequence, b);
+  const note = alignmentNote(b);
   const show = columns.length > 0 && (b.mismatches > 0 || b.tail > 0);
-  const kind = (mark: string) => (mark === "|" ? "match" : mark === "x" ? "mismatch" : "tail");
+  // The marks: "|" pairs inside the annealing part, "x" a mismatch in it, ":" a tail base that
+  // pairs anyway, "." one that does not, "~" one with nothing to pair with. Each gets its own
+  // colour and its own character under it, so the user sees which 5′ bases pair.
+  const kind = (mark: string) =>
+    mark === "|" ? "match" : mark === "x" ? "mismatch" : mark === ":" ? "tail-pair" : "tail";
+  const under = (mark: string) =>
+    mark === "|" ? "|" : mark === "x" ? "×" : mark === ":" ? "·" : "\u00a0";
   const row = (pick: (c: { primer: string; template: string; mark: string }) => string) =>
     columns.map((c, i) => (
       <span key={i} className={`vt-pl-base vt-pl-${kind(c.mark)}`}>{pick(c)}</span>
     ));
+  // The template row runs 5′→3′ along the primer, which on the bottom strand means down the
+  // sequence's own numbering. The primer's 3′ base is named, so the alignment is anchored to a
+  // coordinate and cannot be read backwards. Only that one base is named: where a tail hangs
+  // past the origin or the end, the bases 5′ of the footprint have no coordinate to give.
+  const three = (b.strand === 1 ? b.end : b.start) + 1;
   return (
     <div className="vt-pl-binding" data-testid="pl-binding">
       <span className={b.mismatches > 0 ? "vt-warn" : "vt-muted"} data-testid="pl-binding-text">
@@ -459,24 +471,25 @@ function BindingView(props: { sequence: string; b: Binding }) {
           </div>
           <div className="vt-pl-align-row" aria-hidden="true">
             <span className="vt-pl-align-label" />
-            {row((c) => (c.mark === "|" ? "|" : c.mark === "x" ? "×" : "\u00a0"))}
+            {row((c) => under(c.mark))}
           </div>
           <div className="vt-pl-align-row">
             <span className="vt-pl-align-label">
               {b.strand === 1 ? "top" : "bottom"}&nbsp;5′
             </span>
             {row((c) => c.template)}
-            <span className="vt-pl-align-label">3′</span>
+            <span className="vt-pl-align-label">
+              3′&nbsp;at&nbsp;{three.toLocaleString("en-US")}
+            </span>
           </div>
-          <div className="vt-pl-align-note vt-muted" data-testid="pl-align-note">
-            {alignmentNote(b)}
-          </div>
+          {note && (
+            <div className="vt-pl-align-note vt-muted" data-testid="pl-align-note">{note}</div>
+          )}
         </div>
       )}
     </div>
   );
 }
-
 
 function ImportPanel(props: {
   text: string; busy: boolean;

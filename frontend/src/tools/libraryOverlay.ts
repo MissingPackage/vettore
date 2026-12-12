@@ -33,12 +33,17 @@ export function overlayAnnotations(bound: BoundPrimer[]): OveAnnotation[] {
           [OVERLAY_NOTE]: ["library"],
           note: [`Lab library primer${p.location ? ` · ${p.location}` : ""}: ${bindingText(b)}`
             + (b.tail ? `; whole primer 5′-${p.sequence}-3′` : "")
-            + (b.mismatches || b.tail ? ` — ${alignmentNote(b)}` : "")],
+            + (b.mismatches || b.tail ? noteAfter(alignmentNote(b)) : "")],
         },
       });
     });
   }
   return out;
+}
+
+/** The sentence counting what does not match, where there is one to give. */
+function noteAfter(note: string): string {
+  return note ? ` — ${note}` : "";
 }
 
 /** The document's own primers, without any library overlay. */
