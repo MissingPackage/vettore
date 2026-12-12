@@ -27,6 +27,11 @@ export interface Preferences {
   allowNcbi: boolean;
   /** Saved files keep the document's History, so its lineage survives the file (S6.1). */
   saveHistory: boolean;
+  /** View → Translations: amino acids drawn under the DNA. Kept from the last time the user
+   * turned it on or off in any document, and applied to every document (translationVisibility.ts). */
+  showTranslations: boolean;
+  /** View → Translations → CDS Feature Translations, kept the same way. */
+  showCdsFeatureTranslations: boolean;
 }
 
 export type ChromeTheme = "light" | "dark" | "system";
@@ -49,6 +54,8 @@ const DEFAULTS: Preferences = {
   enzymeBuffers: {},
   allowNcbi: true,
   saveHistory: true,
+  showTranslations: true,
+  showCdsFeatureTranslations: true,
 };
 
 function clean(stored: Partial<Preferences>): Preferences {
@@ -64,6 +71,10 @@ function clean(stored: Partial<Preferences>): Preferences {
   prefs.myEnzymes = knownEnzymes(prefs.myEnzymes);
   prefs.enzymeBuffers = cleanBuffers(prefs.enzymeBuffers);
   if (typeof prefs.allowNcbi !== "boolean") prefs.allowNcbi = DEFAULTS.allowNcbi;
+  if (typeof prefs.showTranslations !== "boolean") prefs.showTranslations = DEFAULTS.showTranslations;
+  if (typeof prefs.showCdsFeatureTranslations !== "boolean") {
+    prefs.showCdsFeatureTranslations = DEFAULTS.showCdsFeatureTranslations;
+  }
   return prefs;
 }
 
@@ -144,6 +155,14 @@ export function savePreferences(patch: Partial<Preferences>): Preferences {
   }
   listeners.forEach((listener) => listener(prefs));
   return prefs;
+}
+
+/** Calls `listener` whenever preferences are saved. Returns the undo. */
+export function onPreferencesChange(listener: (prefs: Preferences) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** Current preferences, re-read whenever any of them is saved. */
