@@ -229,7 +229,7 @@ function PreferencesDialog(props: ToolProps) {
       <div className={`${Classes.DIALOG_BODY} vt-preferences`} data-testid="preferences-dialog">
         <p className="vt-muted">
           The defaults Vettore starts from. Changes apply straight away and are kept for the
-          next time you open the app; documents already open keep what you chose for them.
+          next time you open the app; documents already open keep the enzyme set you chose for them.
         </p>
 
         <Field

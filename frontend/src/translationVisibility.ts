@@ -23,6 +23,9 @@ const NAMES = Object.keys(SWITCHES) as Switch[];
 const followed = new Map<string, Shown>();
 /** True while this module itself changes the editors: those changes are not the user's choice. */
 let applying = false;
+/** The choice as last made in this session. Kept here as well as in the preferences, so that a
+ * storage that cannot be written still gives documents opened later the choice just made. */
+let current: Shown | null = null;
 
 function visibilityOf(editorName: string): Record<string, unknown> | undefined {
   const editors = (store.getState() as { VectorEditor: Record<string, any> }).VectorEditor;
@@ -58,7 +61,7 @@ function apply(editorName: string, shown: Shown) {
 
 /** A document was just created: show or hide its amino acids as the user last chose. */
 export function followDocument(editorName: string) {
-  apply(editorName, shownFrom(loadPreferences()));
+  apply(editorName, current ?? shownFrom(loadPreferences()));
 }
 
 /** A document was closed: stop following its editor. */
@@ -82,6 +85,7 @@ store.subscribe(() => {
 // The preference changed (above, or Restore Defaults in Preferences): every open document follows.
 onPreferencesChange((prefs) => {
   const shown = shownFrom(prefs);
+  current = shown;
   for (const [editorName, seen] of followed) {
     if (!same(seen, shown)) apply(editorName, shown);
   }

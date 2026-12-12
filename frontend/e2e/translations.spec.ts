@@ -67,11 +67,17 @@ test("hiding the amino acids holds in every document and after a restart", async
   await expect(page.locator(".veRowView")).toContainText("kanMX");
   await expect(aminoAcids(page)).toHaveCount(0);
 
-  // Preferences → Restore Defaults shows them again, in the documents already open too.
+  // Preferences → Restore Defaults shows them again, in every document already open.
+  await openInSequenceView(page, "pFA-KanMX4.dna", 2);
+  await expect(page.locator(".veRowView")).toContainText("kanMX");
+  await expect(aminoAcids(page)).toHaveCount(0);
   await page.locator(".tg-menu-bar").getByText("File", { exact: true }).click();
   await page.locator(".bp3-popover .bp3-menu").getByText("Preferences…", { exact: true }).click();
   await page.getByTestId("pref-reset").click();
   await page.getByTestId("pref-close").click();
+  await page.getByTestId("view-sequence").click();
+  await expect(aminoAcids(page).first()).toBeVisible();
+  await page.locator(".vt-doctab").first().click();
   await page.getByTestId("view-sequence").click();
   await expect(aminoAcids(page).first()).toBeVisible();
 });
@@ -81,7 +87,13 @@ test("hiding only the CDS translations is remembered on its own", async ({ page 
   await openInSequenceView(page, "pFA-KanMX4.dna", 1);
   await expect(aminoAcids(page).first()).toBeVisible();
 
+  await openInSequenceView(page, "pFA-KanMX4.dna", 2);
   await toggleCdsTranslations(page);
+  await expect(aminoAcids(page)).toHaveCount(0);
+  // The other open document follows.
+  await page.locator(".vt-doctab").first().click();
+  await page.getByTestId("view-sequence").click();
+  await expect(page.locator(".veRowView")).toContainText("kanMX");
   await expect(aminoAcids(page)).toHaveCount(0);
 
   await page.reload();

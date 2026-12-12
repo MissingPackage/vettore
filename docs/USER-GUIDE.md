@@ -178,7 +178,9 @@ selected, and Enter or Space uses it.
   amino acids drawn under the DNA, click **View → Translations**; to hide only those of the CDS
   features, point at **View → Translations** and click **CDS Feature Translations**. Click again
   to bring them back. Only the display changes, not the file, and the choice holds in every open
-  document, in the files you open next and after you restart Vettore.
+  document, in the files you open next and after you restart Vettore. **Show All**, **Hide All**
+  and turning on a frame in **Full Sequence Translation** switch the translations too, so they
+  count as the same choice.
 - **Enzymes** — every enzyme of the chosen set that cuts, with the number of sites, the cut
   positions and the kind of ends. Click a position to select that site; switch to **Map**
   (Ctrl+1) to see it there.
