@@ -41,8 +41,8 @@ release zip attached to a GitHub Release, and a short "what's new" note.
 - **S2 — Cloning simulations**: restriction & insertion, Gibson/HiFi/In-Fusion, PCR, mutagenesis, Golden Gate, Gateway, TA/TOPO, ligation; history.
 - **S3 — Verification tools**: simulate agarose gel, align Sanger reads (`.ab1`) to reference, multiple alignment, detect common features, primer design.
 - **S4 — Polish**: history graph, print/PDF, preferences, keyboard-shortcut parity, file associations, AAV helpers (ITR-to-ITR cargo size).
-- **S5 — Screening and lab memory**: S5.1 diagnostic digest planner (started); next S5.3 lab primer library, S5.2 Sanger contig, S5.4 human and mouse elements in the catalogue (60 entries, the ubiquitous promoters of the cell-line pretests included).
-- **S6 — Lineage and comparison**: S6.1 construct lineage (started); next S6.2 progressive multiple alignment, S6.3 optional NCBI import.
+- **S5 — Screening and lab memory**: S5.1 diagnostic digest planner, S5.2 Sanger contig and S5.4 human and mouse elements in the catalogue (60 entries, the ubiquitous promoters of the cell-line pretests included) are done; S5.3 lab primer library is in review.
+- **S6 — Lineage and comparison**: S6.1 construct lineage, S6.2 progressive multiple alignment and S6.3 optional NCBI import are done.
 
 ## User stories
 
@@ -229,7 +229,7 @@ across files and months, so that I can retrace and repeat a cloning.
 - Deadline: S1 ships as soon as it is green, without waiting for S2 — the editor is useful on its own.
 - Biology results must match the reference engine; any operation without tests is not shipped.
 
-## Status (2026-10-20) — v0.3.1
+## Status (2026-12-12) — v0.4.0
 
 | Slice | State | Missing |
 |---|---|---|
@@ -238,8 +238,10 @@ across files and months, so that I can retrace and repeat a cloning.
 | S2 Cloning | done: S2.1–S2.8 — restriction (one or several inserts), linear and circular ligation, Gibson/HiFi/In-Fusion, PCR, mutagenesis, Golden Gate, Gateway BP/LR including MultiSite LR with up to four entry clones (checked against published MultiSite vectors and a published three-fragment clone), TA/GC/TOPO, annealed oligos; History reopens every input; Create All | — |
 | S3 Verification | done: S3.1–S3.5 — gel, Sanger alignment with verdict and read quality, star alignment of several sequences, common features with label checks, primer3 pair design | progressive multiple alignment added in S6.2 (Align Multiple Sequences → All to each other) |
 | S4 Polish | mostly: preferences, shortcut list, sample constructs, help, AAV packaging check, consistent look, in-app quit dialog, one window for double-clicked files, per-user file associations (Windows and Linux) | history graph; printing in the Linux window |
+| S5 Screening and lab memory | S5.1 diagnostic digest planner (with the lab's own enzymes and their buffers), S5.2 Sanger contig over several reads, S5.4 catalogue at 60 entries, each from two independent public records | S5.3 lab primer library, in review |
+| S6 Lineage and comparison | done: S6.1 construct lineage kept inside the saved file, S6.2 progressive multiple alignment (All to each other), S6.3 File → Open from NCBI… | — |
 
-Tests: 609 pytest (plus 4 opt-in Qt window tests), 110 vitest, 130 Playwright end-to-end, plus a packaging smoke test that runs the packaged binary on both
+Tests: 1,002 pytest (the 4 opt-in Qt window tests and one that needs non-root POSIX permissions are skipped), 164 vitest, 154 Playwright end-to-end, plus a packaging smoke test that runs the packaged binary on both
 platforms in CI (file round trips in every format, cloning, Tm, primer design, alignment,
 Sanger reads, sample constructs, feature detection, file associations in dry run, and a second
 start handing its file to the running copy).

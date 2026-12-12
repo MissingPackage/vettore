@@ -26,8 +26,13 @@ Start here: **[user guide](docs/USER-GUIDE.md)** · what changed: [changelog](CH
 - Saves GenBank, FASTA or `.dna`; never overwrites a file it cannot write back without losing
   something, and says so in plain words. Paste a sequence from an email as a new file, copy a
   selection as FASTA, export maps as SVG or PNG for figures.
-- Map, Sequence, Enzymes, Features, Primers and History views, with editing, undo and find
-  (DNA or protein, with mismatches). History keeps every input of a cloning step, ready to reopen.
+- Map, Sequence, Enzymes, Features, Primers, History and Lineage views, with editing, undo and
+  find (DNA or protein, with mismatches). History keeps every input of a cloning step, ready to
+  reopen, and travels inside the saved file; the Lineage tab draws the documents a construct was
+  made from, each with the step it came out of.
+- Opens a public GenBank record by its accession (File → Open from NCBI…). It is the only thing
+  in Vettore that uses the internet, only when you press Open, and it sends nothing but the
+  accession.
 
 **Enzymes**
 - REBASE commercial enzymes, one per specificity; sets for unique, unique-and-dual, 6+, type IIS
@@ -50,11 +55,22 @@ Start here: **[user guide](docs/USER-GUIDE.md)** · what changed: [changelog](CH
 **Verification**
 - Sanger reads aligned to the expected construct on either strand, with chromatograms, a
   one-line verdict and every difference in plasmid coordinates with the read quality behind it.
-- Several sequences aligned against a reference, with coverage, identity and differences.
-- Simulated agarose gels against NEB, Thermo and Invitrogen ladders.
-- Automatic annotation of AAV ITRs, common promoters, WPRE, polyA signals, markers, origins,
-  fluorescent proteins, lox/FRT sites, Cas9 and epitope tags — each traceable to a public
-  GenBank record — and an AAV packaging check of the cargo between the ITRs.
+- Two or more reads of one clone assembled into a consensus over the expected plasmid: which
+  stretches are read on both strands, which differences are confirmed by the read quality and
+  which to check in the trace, and the whole verdict saved as a new annotated document.
+- Several sequences aligned against a reference, or all to each other with none privileged
+  (progressive alignment, up to 50 sequences), with a consensus, a conservation bar and the
+  differences between any two, ready for a spreadsheet.
+- Simulated agarose gels against NEB, Thermo and Invitrogen ladders, and the single or double
+  digest that tells the expected clone from the wrong ones on one gel — chosen from the enzymes
+  in your own freezer, with the buffer you digest each in.
+- Automatic annotation of 60 elements: AAV ITRs, promoters (with the species they come from),
+  WPRE, polyA signals, selection markers, origins, fluorescent proteins, recombinases and their
+  sites, 2A peptides, an IRES, Cas9 and epitope tags. Every entry is a real stretch of a public
+  GenBank record at the coordinates that record annotates, shown in the dialog; the 31 newer ones
+  were each found again in a second, independent record. A coding sequence whose reading frame
+  the construct broke is said to be broken rather than passed as a 99 % match. Plus an AAV
+  packaging check of the cargo between the ITRs.
 
 It behaves like a desktop application: double-clicking a sequence file opens it in the running
 window (and, if you choose, in Vettore at all), and closing with unsaved work asks first.

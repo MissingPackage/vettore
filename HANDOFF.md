@@ -7,7 +7,7 @@ biology computed by tested engines (pydna / Biopython / primer3).
 **Repo:** github.com/MissingPackage/vettore · **Guide:** `docs/USER-GUIDE.md` ·
 **Spec:** `specs/vettore.md` · **Research notes:** private repo `MissingPackage/vettore-notes`
 
-## State (2026-10-20) — v0.3.1
+## State (2026-12-12) — v0.4.0
 
 | Slice | State |
 |---|---|
@@ -16,8 +16,10 @@ biology computed by tested engines (pydna / Biopython / primer3).
 | S2 cloning | done — restriction (one or several inserts), linear ligation, Gibson/HiFi/In-Fusion, PCR, mutagenesis, Golden Gate, Gateway BP/LR with MultiSite LR (up to four entry clones), TA/GC/TOPO, annealed oligos; Create All; History reopens inputs |
 | S3 verification | done — gel, Sanger (verdict, read quality, wrong-plasmid detection), star alignment, common features with label checks, primer3 design |
 | S4 polish | mostly — samples, help, preferences, AAV check, design tokens, in-app quit dialog, single window for double-clicked files, per-user file associations |
+| S5 screening and lab memory | S5.1 diagnostic digest planner (lab enzymes with their buffers), S5.2 Sanger contig over several reads, S5.4 catalogue at 60 entries — each entry at a public record's own coordinates and found again in a second, independent record. S5.3 lab primer library is in review |
+| S6 lineage and comparison | done — S6.1 construct lineage kept inside the saved file (inputs recorded by file name, never by path), S6.2 progressive multiple alignment (All to each other), S6.3 File → Open from NCBI… |
 
-Evidence for 0.3.1: 609 pytest, 110 vitest, 130 Playwright e2e, all green; CI builds Windows and Linux, runs the
+Evidence for 0.4.0: 1,002 pytest (4 opt-in Qt window tests and one needing non-root POSIX permissions skipped), 164 vitest, 154 Playwright e2e, all green; CI builds Windows and Linux, runs the
 packaging smoke test against the real binary (file round trips, cloning, primer design,
 alignment, Sanger, samples, feature detection, file associations in dry run, second-start
 hand-over) and screenshots the Windows window.
@@ -54,6 +56,7 @@ annotated tag and the GitHub release notes.
    `frontend/src/tools/libraryOverlay.ts` (overlay primers tagged with
    `fileio.OVERLAY_NOTE` and stripped on save) — are built, as are S5.2 (Sanger contig) and
    S5.4 (catalogue growth).
+   Everything in the S5-S6 roadmap is on main and goes out in 0.4.0.
    Catalogue 0.3.1 added PGK (human, mouse), UbC, H1, 7SK, SFFV and full-length CAG; S5.4 added
    24 more (60 entries in all): the promoters of the cell-line pretests (SV40 early, human
    β-actin, EFS, HSV TK, RSV LTR, CBh), TRE (tight), Cre/FLPe/FLPo, loxN and F3, the EMCV IRES, P2A and
